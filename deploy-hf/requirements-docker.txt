@@ -1,6 +1,10 @@
 # Docker deployment dependencies.
 # Tesseract system binary is installed in the Dockerfile, so no rapidocr needed.
-fastapi>=0.109.0
+# Pinned: newer FastAPI versions ship native OpenTelemetry telemetry that can
+# crash every request with "get_logger() takes 1 positional argument" on hosts
+# that have an older opentelemetry-api installed.
+fastapi==0.115.6
+starlette==0.41.3
 uvicorn[standard]>=0.27.0
 pydantic>=2.5.0
 requests>=2.31.0

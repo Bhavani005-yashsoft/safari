@@ -2,7 +2,11 @@
 # Install with: pip install -r requirements.txt
 
 # Core web framework
-fastapi>=0.109.0
+# Pinned: newer FastAPI versions ship native OpenTelemetry telemetry that can
+# crash every request with "get_logger() takes 1 positional argument" on hosts
+# that have an older opentelemetry-api installed.
+fastapi==0.115.6
+starlette==0.41.3
 uvicorn[standard]>=0.27.0
 pydantic>=2.5.0
 requests>=2.31.0
