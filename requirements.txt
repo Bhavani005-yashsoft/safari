@@ -1,0 +1,31 @@
+# TATKAL SAFARI Server Dependencies
+# Install with: pip install -r requirements.txt
+
+# Core web framework
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# OCR Engines (at least one required)
+# NOTE: pytesseract is only a wrapper. It ALSO needs the system `tesseract` binary:
+#   Debian/Ubuntu: sudo apt-get install -y tesseract-ocr
+#   RHEL/Alma:     sudo yum install -y tesseract
+pytesseract>=0.3.10
+# rapidocr (v2/v3) is a pure-Python/ONNX fallback that needs NO system binary.
+# It works on Python 3.13 and is used automatically when installed.
+# NOTE: do NOT use rapidocr-onnxruntime on Python 3.13 — that package requires <3.13.
+rapidocr>=2.0.0
+# tesserocr>=2.5.2  # Optional: faster in-process Tesseract (requires system tesseract)
+# easyocr>=1.7.0  # Optional: fallback OCR (heavier, GPU optional)
+
+# Image processing
+opencv-python-headless>=4.9.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# Math solving
+sympy>=1.12.0
+
+# Standard library (no install needed): base64, json, os, re, time, threading, uuid, typing, asyncio, concurrent.futures, contextlib, io, pathlib, warnings, collections

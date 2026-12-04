@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "TATKAL SAFARI",
+  "short_name": "TATKAL SAFARI",
+  "version": "1.0.0",
+  "description": "Auto-fill extension for MPOnline Forest Portal (forest.mponline.gov.in)",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://forest.mponline.gov.in/*",
+    "https://mponline.gov.in/*",
+    "https://www.mponline.gov.in/*",
+    "http://127.0.0.1:8765/*",
+    "http://localhost:8765/*",
+    "https://safari-api.yashsoftsolution.com/*",
+    "https://api.yashsoftsolution.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://forest.mponline.gov.in/*"],
+      "js": ["auto_confirm.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://forest.mponline.gov.in/*",
+        "https://mponline.gov.in/*",
+        "https://www.mponline.gov.in/*"
+      ],
+      "js": ["secure-store.js", "subscription.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "TATKAL SAFARI",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/favicon-16x16.png",
+      "32": "icons/favicon-32x32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/favicon-16x16.png",
+    "32": "icons/favicon-32x32.png",
+    "48": "icons/favicon-32x32.png",
+    "128": "icons/android-chrome-192x192.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/favicon-16x16.png",
+        "icons/favicon-32x32.png"
+      ],
+      "matches": [
+        "https://forest.mponline.gov.in/*",
+        "https://mponline.gov.in/*",
+        "https://www.mponline.gov.in/*"
+      ]
+    }
+  ]
+}

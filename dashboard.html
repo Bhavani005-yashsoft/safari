@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TATKAL SAFARI - Dashboard</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      /* Tatkal Safari Brand Colors */
+      --primary: #1B2C00;
+      --primary-hover: #304A0B;
+      --primary-dark: #0A120A;
+      --primary-light: #F4F5F0;
+      --primary-glow: rgba(27, 44, 0, 0.12);
+      --primary-glow-strong: rgba(27, 44, 0, 0.35);
+      --secondary: #FF0000;
+      --secondary-light: #FFF1F1;
+      --success: #16a34a;
+      --warning: #eab308;
+      --danger: #FF0000;
+      --black: #0A120A;
+      --black-soft: #1B2C00;
+      --black-line: rgba(255, 255, 255, 0.08);
+      --bg: #F4F5F0;
+      --bg-deep: #FFFFFF;
+      --card: #FFFFFF;
+      --card-solid: #FFFFFF;
+      --border: #D9DED2;
+      --border-hover: rgba(27, 44, 0, 0.35);
+      --text: #1B2C00;
+      --text-muted: #62685C;
+      --text-subtle: #8A9083;
+      --shadow: 0 1px 2px rgba(27,44,0,.04), 0 4px 14px rgba(27,44,0,.05);
+      --shadow-lg: 0 14px 34px rgba(27,44,0,.12), 0 4px 10px rgba(27,44,0,.06);
+      --shadow-glow: 0 0 0 1px rgba(27,44,0,.25), 0 14px 32px rgba(27,44,0,.16);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-lg: 20px;
+      --transition: 200ms cubic-bezier(.4,0,.2,1);
+      --glass-blur: blur(14px);
+      --glass-blur-strong: blur(20px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      background:
+        radial-gradient(900px 400px at 85% -5%, rgba(27,44,0,.07), transparent 60%),
+        var(--bg);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Select ---------- */
+    .form-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2362685C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px 16px;
+      padding-right: 40px;
+    }
+    .form-select:focus {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231B2C00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    }
+    .form-select:-moz-focusring { color: transparent; text-shadow: 0 0 0 var(--text); }
+
+    /* ---------- Validation ---------- */
+    .form-input.error, .form-select.error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.15);
+    }
+    .form-input.error:focus, .form-select.error:focus {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.15);
+    }
+    .validation-message { font-size: 11px; color: var(--danger); margin-top: 4px; display: none; }
+    .validation-message.visible { display: block; }
+    .form-group.has-error .validation-message { display: block; }
+
+    /* ---------- Utility (kept for JS compatibility) ---------- */
+    .glass, .glass-strong, .glass-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .glass-card { border-radius: var(--radius); box-shadow: var(--shadow); }
+    .glass-card-hover:hover { border-color: var(--border-hover); box-shadow: var(--shadow-lg); }
+    .glass-card-active { border-color: var(--primary); box-shadow: var(--shadow-glow); }
+
+    /* ---------- Layout ---------- */
+    .app { display: flex; min-height: 100vh; }
+
+    /* ---------- Sidebar (black) ---------- */
+    .sidebar {
+      width: 292px;
+       background: linear-gradient(160deg, #1B2C00 0%, #0A120A 100%);
+      border-right: 1px solid var(--black-line);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0;
+      overflow-y: auto; z-index: 50;
+    }
+    .sidebar-header { padding: 16px 20px 14px; border-bottom: 1px solid var(--black-line); position: relative; }
+    .sidebar-header::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+      background: linear-gradient(90deg, var(--secondary) 0%, transparent 100%);
+    }
+    .sidebar-title { display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo {
+      display: block; width: 100%; max-width: 196px; height: auto;
+      background: #fff; border-radius: 11px; padding: 7px 9px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .sidebar-nav { flex: 1; min-height: 0; padding: 13px 14px 8px; overflow-y: auto; overscroll-behavior: contain; }
+    .nav-section { margin-bottom: 13px; }
+    .nav-section:last-child { margin-bottom: 0; }
+    .nav-section-title {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .12em; color: rgba(255,255,255,.35);
+      margin-bottom: 6px; padding: 0 10px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 11px;
+      padding: 8.5px 12px; border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      color: rgba(255,255,255,.65);
+      cursor: pointer; transition: all var(--transition);
+      border: none; background: none; width: 100%; text-align: left;
+      position: relative;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .nav-item.active {
+      background: linear-gradient(135deg, #33510D, var(--primary));
+      color: #fff; font-weight: 600;
+      box-shadow: 0 6px 18px rgba(10,18,10,.5);
+    }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .nav-item .badge {
+      margin-left: auto; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(255,255,255,.1); color: rgba(255,255,255,.8);
+    }
+    .nav-item.active .badge { background: rgba(255,255,255,.22); color: #fff; }
+
+    /* Help & Support dropdown */
+    .nav-caret { margin-left: auto; width: 16px !important; height: 16px !important; transition: transform var(--transition); }
+    .nav-item.open .nav-caret { transform: rotate(180deg); }
+    .nav-item.open { background: rgba(255,255,255,.07); color: #fff; }
+    .support-panel {
+      display: none; margin: 6px 0 0; padding: 12px;
+       background: rgba(255,255,255,.96); color: var(--text);
+       border-radius: var(--radius); border-top: 3px solid var(--primary);
+       box-shadow: 0 14px 32px rgba(0,0,0,.35);
+       animation: dropIn .2s ease; width: 100%; min-width: 0;
+    }
+    .support-panel.open { display: block; }
+    @keyframes dropIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    .support-company { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+    .support-company small { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); margin-top: 2px; letter-spacing: 0; }
+    .support-list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .support-link {
+      display: flex; align-items: center; gap: 11px; padding: 8px 10px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      text-decoration: none; color: var(--text); background: var(--bg-deep);
+      transition: all var(--transition); min-width: 0;
+    }
+    .support-link:hover { border-color: var(--primary); background: var(--primary-light); }
+    .support-ico {
+      width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--primary); color: #fff;
+    }
+    .support-ico svg { width: 16px; height: 16px; }
+    .support-text { min-width: 0; }
+    .support-text b { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-subtle); }
+    .support-text span { display: block; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Powered by */
+    .sidebar-foot, .powered-main {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 12px; color: rgba(255,255,255,.55);
+    }
+    .sidebar-foot { margin: 0 14px 10px; padding: 10px 12px 2px; border-top: 1px solid var(--black-line); flex-shrink: 0; }
+    .sidebar-foot a, .powered-main a {
+      color: #fff; font-weight: 700; text-decoration: none;
+      border-bottom: none; padding-bottom: 1px; transition: color var(--transition);
+    }
+    .sidebar-foot a:hover, .powered-main a:hover { color: var(--primary); }
+    .powered-main { display: none; color: var(--text-muted); margin-top: 28px; }
+    .powered-main a { color: var(--text); }
+
+    /* ---------- Main ---------- */
+    .main {
+      flex: 1; margin-left: 292px; margin-top: 0;
+      padding: 28px 36px 48px; min-height: 100vh;
+    }
+
+    /* Hero banner */
+    .page-header {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px;
+      padding: 28px 32px; margin-bottom: 22px;
+      border-radius: var(--radius-lg);
+      background:
+        radial-gradient(500px 220px at 100% 0%, rgba(255,0,0,.30), transparent 65%),
+        linear-gradient(135deg, #0A120A 0%, #1B2C00 100%);
+      box-shadow: 0 18px 40px rgba(10,18,10,.22);
+    }
+    .page-header::after {
+      content: ''; position: absolute; right: -60px; bottom: -90px;
+      width: 240px; height: 240px; border-radius: 50%;
+      border: 40px solid rgba(255,255,255,.05);
+    }
+    .page-header > * { position: relative; z-index: 1; }
+    /* Let the account dropdown escape the header's rounded clip while open */
+    .page-header:has(.user-dropdown.open) { overflow: visible; }
+    .page-title { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -0.03em; }
+    .page-subtitle { font-size: 13px; color: rgba(255,255,255,.65); margin-top: 4px; }
+
+    /* ---------- Stats ---------- */
+    .stats-row { display: none; }
+    .stat-card {
+      display: flex; align-items: center; gap: 16px;
+      padding: 18px 20px; background: var(--card);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); position: relative; overflow: hidden;
+      transition: all var(--transition);
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--border-hover); }
+    .stat-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--black);
+    }
+    .stat-card.red::before { background: var(--primary); }
+    .stat-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--black); color: #fff; flex-shrink: 0;
+    }
+    .stat-card.red .stat-icon { background: var(--primary); box-shadow: 0 6px 16px rgba(27,44,0,.35); }
+    .stat-card.light .stat-icon { background: var(--primary-light); color: var(--primary); }
+    .stat-icon svg { width: 22px; height: 22px; }
+    .stat-value { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 20px; font-size: 13px; font-weight: 600; font-family: inherit;
+      border: none; border-radius: var(--radius-sm); cursor: pointer;
+      transition: all var(--transition);
+    }
+    .btn svg { width: 16px; height: 16px; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; box-shadow: 0 6px 18px rgba(27,44,0,.28);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #304A0B, #1B2C00);
+      box-shadow: 0 10px 24px rgba(27,44,0,.4); transform: translateY(-1px);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .page-header .btn-primary { background: #fff; color: var(--primary); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+    .page-header .btn-primary:hover { background: var(--primary-light); }
+
+    .btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: var(--secondary-light); color: var(--danger); border: 1px solid #FFC9C9; }
+    .btn-danger:hover { background: var(--secondary); color: #fff; border-color: var(--secondary); }
+    .btn-ghost { background: transparent; color: var(--text-muted); padding: 6px 10px; }
+    .btn-ghost:hover { background: var(--bg); color: var(--primary); }
+    .btn-sm { padding: 7px 13px; font-size: 12px; }
+
+    /* ---------- Toolbar ---------- */
+    .toolbar {
+      display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+      padding: 12px; background: var(--card);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .search-box { flex: 1; min-width: 200px; position: relative; }
+    .search-box svg {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      width: 18px; height: 18px; color: var(--text-subtle); pointer-events: none;
+    }
+    .search-input {
+      width: 100%; padding: 11px 14px 11px 44px; font-size: 13px; font-family: inherit;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg-deep); color: var(--text); transition: all var(--transition);
+    }
+    .search-input:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow); background: #fff;
+    }
+    .search-input::placeholder { color: var(--text-subtle); }
+    .filter-select {
+      padding: 11px 14px; font-size: 13px; font-family: inherit; font-weight: 500;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background-color: var(--bg-deep); color: var(--text);
+      cursor: pointer; min-width: 170px; transition: all var(--transition);
+    }
+    .filter-select:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow); background-color: #fff;
+    }
+
+    /* ---------- Profile cards ---------- */
+    .profiles-container {
+      display: grid;
+       grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .profile-card {
+      background: var(--card); border: 1px solid var(--border);
+       border-radius: var(--radius); padding: 14px;
+
+      transition: all var(--transition); position: relative; overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .profile-card::after {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--black); opacity: .9;
+    }
+    .profile-card:hover {
+      border-color: var(--border-hover); box-shadow: var(--shadow-lg); transform: translateY(-2px);
+    }
+    .profile-card.active {
+      border-color: rgba(22, 163, 74, 0.55);
+      box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.16), 0 10px 26px rgba(22, 163, 74, 0.14);
+      background: linear-gradient(145deg, #ffffff 0%, #f0fdf4 100%);
+    }
+    .profile-card.active::after { background: linear-gradient(180deg, #16a34a, #15803d); }
+
+    .profile-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-left: 6px; }
+    .profile-identity { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .profile-avatar-badge {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #F4F5F0; color: #62685C;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .profile-card.active .profile-avatar-badge {
+      background: #dcfce7; color: #16a34a;
+    }
+    .profile-subtitle { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+    .profile-header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .profile-title-row { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .profile-title {
+      font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: -0.01em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .active-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff; white-space: nowrap; flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(22,163,74,.35);
+    }
+    .active-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+
+    .profile-actions { display: flex; gap: 4px; opacity: 0.75; transition: opacity var(--transition); }
+    .profile-card:hover .profile-actions { opacity: 1; }
+
+    .profile-fields {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+      margin-bottom: 14px; padding: 12px 12px 12px 14px;
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      margin-left: 6px;
+    }
+    .field-item { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; min-width: 0; }
+    .field-icon { color: var(--text-muted); margin-top: 2px; flex-shrink: 0; display: inline-flex; }
+    .field-text { min-width: 0; flex: 1; }
+    .field-label {
+      color: var(--text-subtle); font-weight: 600; margin-bottom: 2px;
+      font-size: 10px; text-transform: uppercase; letter-spacing: .08em;
+    }
+    .field-value {
+      color: var(--text); font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+      font-size: 12.5px; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .field-value.empty { color: var(--text-subtle); font-style: italic; font-family: inherit; font-weight: 400; }
+
+    .tourist-count {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+      background: var(--black); border-radius: 999px;
+      font-size: 12px; font-weight: 600; color: #fff; border: none;
+      margin-left: 6px;
+    }
+    .tourist-count svg { width: 15px; height: 15px; color: var(--primary); }
+
+    .profile-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 12px; margin-top: 12px;
+      border-top: 1px dashed var(--border); padding-left: 6px;
+    }
+    .profile-footer-actions {
+      display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+
+    /* Round ON/OFF Toggle Switch for Card Active State */
+    .card-toggle {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .card-toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .card-toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #D9DED2;
+      border-radius: 999px;
+      transition: background 180ms ease, box-shadow 180ms ease;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+    .card-toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 180ms ease;
+    }
+    .card-toggle input:checked + .card-toggle-slider {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35);
+    }
+    .card-toggle input:checked + .card-toggle-slider::before {
+      transform: translateX(20px);
+    }
+
+    /* ---------- Modal ---------- */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(11,11,13,.6);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; z-index: 1000;
+      opacity: 0; visibility: hidden; transition: all var(--transition);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .modal-overlay.open { opacity: 1; visibility: visible; }
+    .modal {
+      background: #fff; border-radius: var(--radius-lg);
+      width: 100%; max-width: 610px; max-height: 86vh; overflow-y: auto;
+      scrollbar-width: none; -ms-overflow-style: none;
+      box-shadow: 0 24px 60px rgba(0,0,0,.22);
+      transform: scale(.96) translateY(8px); transition: transform var(--transition);
+      border: 1px solid var(--border);
+    }
+    .modal::-webkit-scrollbar { display: none; }
+    .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; background: #ffffff;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0; position: sticky; top: 0; z-index: 2;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+    .modal-close {
+      display: flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; background: #F4F5F0; border: none; padding: 0;
+      cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); transition: all var(--transition);
+    }
+    .modal-close:hover { background: var(--primary); color: #fff; }
+    .modal-body { padding: 16px 20px; }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px;
+      border-top: 1px solid var(--border); background: var(--bg-deep);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      position: sticky; bottom: 0; z-index: 2;
+    }
+
+    /* ---------- Form ---------- */
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full-width { grid-column: 1 / -1; }
+    .form-label { font-size: 11.5px; font-weight: 600; color: var(--text); }
+    .form-input, .form-select, .form-textarea {
+      padding: 9px 12px; font-size: 12.5px; font-family: inherit;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background-color: var(--bg-deep); color: var(--text); transition: all var(--transition);
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow); background-color: #fff;
+    }
+    .form-input::placeholder, .form-textarea::placeholder { color: var(--text-subtle); }
+    .form-textarea { min-height: 70px; resize: vertical; }
+    .form-hint { font-size: 11px; color: var(--text-subtle); }
+
+    .tourist-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .tourist-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .tourist-row {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 10px;
+      transition: all var(--transition);
+    }
+    .tourist-row:hover { border-color: var(--border-hover); border-left-color: var(--primary); background: #fff; }
+    .tourist-row-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .tourist-row-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .tourist-row-actions { display: flex; gap: 4px; }
+    .tourist-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* ---------- Empty state ---------- */
+    .empty-state {
+      grid-column: 1 / -1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 56px 20px;
+      color: var(--text-muted); background: var(--card);
+      border: 2px dashed var(--border); border-radius: var(--radius-lg);
+    }
+    .empty-state > svg { width: 60px; height: 60px; margin-bottom: 16px; opacity: .9; color: var(--primary); flex-shrink: 0; }
+    .empty-state h3 { font-size: 17px; font-weight: 700; color: var(--text); margin: 0 0 6px; }
+    .empty-state p { font-size: 13px; margin: 0 0 20px; color: var(--text-muted); }
+    .empty-state .btn { width: auto; max-width: 100%; padding: 10px 20px; }
+    .empty-state .btn svg { width: 16px; height: 16px; margin: 0; opacity: 1; color: currentColor; flex-shrink: 0; }
+
+    /* ---------- Toast ---------- */
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+      background: var(--black); color: #fff; border-radius: var(--radius);
+      box-shadow: var(--shadow-lg); border-left: 4px solid var(--primary);
+      animation: slideIn .3s ease; min-width: 280px; max-width: 400px;
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
+    .toast-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .toast.success .toast-icon { color: #22c55e; }
+    .toast.error .toast-icon { color: #ff5a67; }
+    .toast.warning .toast-icon { color: var(--warning); }
+    .toast.info .toast-icon { color: var(--primary); }
+    .toast-message { flex: 1; font-size: 13px; color: #fff; }
+    .toast-close {
+      display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+      background: none; border: none; padding: 0; cursor: pointer;
+      color: rgba(255,255,255,.5); border-radius: 6px; transition: all var(--transition);
+    }
+    .toast-close:hover { background: rgba(255,255,255,.1); color: #fff; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100px); } }
+    .toast.removing { animation: slideOut .3s ease forwards; }
+
+    /* ---------- Login fieldset ---------- */
+    .login-fieldset {
+      border: 1px solid rgba(27,44,0,.22) !important;
+      border-radius: var(--radius-sm) !important;
+      padding: 16px !important; margin-bottom: 18px !important;
+      background: linear-gradient(180deg, #F7F8F3, #fff);
+    }
+    .login-fieldset legend {
+      font-size: 11px; font-weight: 700; color: #fff; padding: 3px 12px;
+      background: var(--primary); border-radius: 999px; letter-spacing: .04em; text-transform: uppercase;
+    }
+    .password-wrapper { position: relative; }
+    .password-wrapper .form-input { width: 100%; padding-right: 46px; }
+    .password-toggle {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      display: flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; background: none; border: none; padding: 0;
+      cursor: pointer; color: var(--text-muted); border-radius: 8px; transition: all var(--transition);
+    }
+    .password-toggle:hover { background: var(--primary-light); color: var(--primary); }
+    .checkbox-label {
+      display: flex; align-items: center; gap: 8px; cursor: pointer;
+      font-weight: 500; font-size: 13px; color: var(--text);
+    }
+    .checkbox-label input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; }
+
+    /* ---------- Scrollbars ---------- */
+    .sidebar::-webkit-scrollbar, .modal::-webkit-scrollbar { width: 8px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 8px; }
+    .modal::-webkit-scrollbar-thumb { background: #D9DED2; border-radius: 8px; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1180px) {
+      .profiles-container { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+
+      .sidebar {
+        width: 100%; position: fixed; bottom: 0; top: auto; height: auto; max-height: 50vh;
+        border-right: none; border-top: 1px solid var(--black-line);
+        flex-direction: row; z-index: 100;
+      }
+      .sidebar-header, .sidebar-foot { display: none; }
+      .sidebar-nav { display: flex; gap: 4px; padding: 8px; overflow-x: auto; }
+      .nav-section { display: flex; margin-bottom: 0; }
+      .nav-section-title { display: none; }
+      .nav-item { white-space: nowrap; width: auto; }
+      .support-panel {
+        position: fixed; left: 12px; right: 12px; bottom: 74px; margin: 0; z-index: 120;
+      }
+      .powered-main { display: flex; }
+
+      .main { margin-left: 0; padding: 16px 14px; padding-bottom: 110px; }
+      .page-header { padding: 22px 20px; }
+      .page-title { font-size: 22px; }
+      .page-header .btn { width: 100%; }
+      .stats-row { grid-template-columns: 1fr; gap: 10px; }
+      .form-grid, .tourist-fields, .profile-fields { grid-template-columns: 1fr; }
+      .profile-actions { opacity: 1; }
+      .modal { max-height: 95vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+      .modal-overlay { align-items: flex-end; padding: 0; }
+      .modal-footer { border-radius: 0; }
+    }
+
+    /* Auth Gate Overlay */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(135deg, #ffffff 0%, #F7F8F3 60%, #EFF2E9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-gate[hidden] {
+      display: none !important;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border: 1px solid rgba(17, 17, 17, 0.08);
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 14px 36px rgba(17, 17, 17, 0.08);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .auth-brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+    .auth-brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1B2C00;
+    }
+    .auth-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #1B2C00;
+    }
+    .auth-subtitle {
+      font-size: 13px;
+      color: #62685C;
+      margin-bottom: 18px;
+    }
+    .auth-field {
+      margin-bottom: 14px;
+    }
+    .auth-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #62685C;
+      margin-bottom: 6px;
+    }
+    .auth-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #ffffff;
+      color: #1B2C00;
+      outline: none;
+    }
+    .auth-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(27, 44, 0, 0.15);
+    }
+    .auth-error {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(255, 0, 0, 0.06);
+      border-left: 3px solid var(--danger);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 14px;
+    }
+    .auth-error.visible {
+      display: block;
+    }
+    .auth-register {
+      display: block;
+      margin-top: 14px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .auth-register:hover {
+      text-decoration: underline;
+    }
+    /* ---------- Header User Menu (avatar + dropdown) ---------- */
+    .user-menu-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .user-menu-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(150deg, var(--primary) 0%, var(--primary-hover) 100%);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+    .user-menu-btn:hover,
+    .user-menu-btn[aria-expanded="true"] {
+      border-color: rgba(255, 255, 255, 0.75);
+      transform: translateY(-1px);
+    }
+    .user-avatar {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .user-dropdown {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      min-width: 200px;
+      padding: 6px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid rgba(27, 44, 0, 0.12);
+      box-shadow: 0 16px 38px rgba(10, 18, 10, 0.22);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      transition: all 0.16s ease;
+      z-index: 60;
+    }
+    .user-dropdown.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .user-dropdown-head {
+      padding: 9px 11px 10px;
+      border-bottom: 1px solid rgba(27, 44, 0, 0.1);
+      margin-bottom: 4px;
+    }
+    .user-dropdown-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #62685C;
+    }
+    .user-dropdown-name {
+      display: block;
+      margin-top: 2px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1B2C00;
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .user-dropdown-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 11px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #1B2C00;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: background var(--transition), color var(--transition);
+    }
+    .user-dropdown-item svg {
+      width: 16px;
+      height: 16px;
+    }
+    .user-dropdown-item:hover {
+      background: rgba(255, 0, 0, 0.08);
+      color: #FF0000;
+    }
+
+    /* ---------- Sidebar Subscription Plan Card ---------- */
+    .plan-card {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 9px;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      transition: all var(--transition);
+    }
+    .plan-card.is-warning {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(165deg, rgba(245, 158, 11, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+    }
+    .plan-card.is-expired {
+      border-color: rgba(255, 0, 0, 0.75);
+      background: linear-gradient(165deg, rgba(255, 0, 0, 0.22) 0%, rgba(10, 18, 10, 0.72) 100%);
+      box-shadow: 0 10px 26px rgba(255, 0, 0, 0.22);
+    }
+    .plan-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .plan-card-kicker {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .plan-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .plan-status-pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .plan-card.is-warning .plan-status-pill {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    .plan-card.is-warning .plan-status-pill::before { background: #f59e0b; }
+    .plan-card.is-expired .plan-status-pill {
+      background: var(--secondary);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .plan-card.is-expired .plan-status-pill::before { background: #ffffff; }
+
+    .plan-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      margin-bottom: 5px;
+      word-break: break-word;
+    }
+    .plan-countdown-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      padding: 7px 8px;
+      margin-bottom: 5px;
+    }
+    .plan-card.is-expired .plan-countdown-box {
+      background: rgba(127, 29, 29, 0.35);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+    .plan-days-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .plan-days-main {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+    .plan-days-value {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .plan-card.is-expired .plan-days-value { color: #fca5a5; }
+    .plan-days-unit {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.78);
+    }
+    .plan-duration-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.9);
+      white-space: nowrap;
+    }
+    .plan-live-timer {
+      margin-top: 3px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.7);
+      font-variant-numeric: tabular-nums;
+    }
+    .plan-card.is-expired .plan-live-timer {
+      color: #fecaca;
+      font-weight: 700;
+    }
+    .plan-progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin: 5px 0 3px;
+    }
+    .plan-progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 300ms ease;
+    }
+    .plan-card.is-warning .plan-progress-fill {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+    .plan-card.is-expired .plan-progress-fill {
+      width: 0% !important;
+      background: #ef4444;
+    }
+    .plan-meta-line {
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.68);
+      line-height: 1.4;
+    }
+    .plan-support-box {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-plan-buy {
+      margin-top: 0;
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--secondary);
+      background: var(--secondary);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all var(--transition);
+    }
+    .btn-plan-buy:hover {
+      background: #D40000;
+      border-color: #D40000;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(255, 0, 0, 0.3);
+    }
+    .btn-plan-buy:active {
+      transform: translateY(0);
+    }
+    .btn-plan-buy svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* ---------- Expired Subscription Banner & Feature Lock ---------- */
+    .expired-banner {
+      display: none;
+      margin-bottom: 18px;
+      padding: 18px 22px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #FFF5F5 0%, #FFECEC 100%);
+      border: 1px solid #FFB3B3;
+      border-left: 5px solid var(--secondary);
+      box-shadow: 0 10px 26px rgba(255, 0, 0, 0.10);
+    }
+    .expired-banner.visible {
+      display: block;
+    }
+    .expired-banner-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .expired-banner-title-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1;
+      min-width: 240px;
+    }
+    .expired-banner-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--secondary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .expired-banner-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+    .expired-banner-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #8A0000;
+      margin-bottom: 3px;
+    }
+    .expired-banner-desc {
+      font-size: 13px;
+      color: #B30000;
+      line-height: 1.45;
+    }
+    .expired-banner-contacts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255, 0, 0, 0.25);
+    }
+    .expired-contact-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #8A0000;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .expired-contact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #FFC9C9;
+      color: #8A0000;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all var(--transition);
+    }
+    .expired-contact-pill:hover {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: #ffffff;
+    }
+    .expired-contact-pill svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .subscription-locked {
+      opacity: 0.48 !important;
+      pointer-events: none !important;
+      filter: grayscale(0.45);
+      user-select: none;
+    }
+    .nav-item.is-disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn.is-disabled,
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    @media (max-width: 768px) {
+      .plan-nav-section { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth Gate Overlay -->
+  <div id="auth-gate" class="auth-gate" hidden>
+    <form id="dashboard-login-form" class="auth-card">
+      <div class="auth-brand">
+        <img src="icons/favicon-32x32.png" alt="TATKAL SAFARI">
+        <span class="auth-brand-title">TATKAL SAFARI</span>
+      </div>
+      <div class="auth-title">Subscription Login</div>
+      <div class="auth-subtitle">Sign in with your active subscription Username and Password</div>
+      <div id="dashboard-login-error" class="auth-error" role="alert"></div>
+      <div class="auth-field">
+        <label for="dashboard-login-username">Username</label>
+        <input type="text" id="dashboard-login-username" class="auth-input" placeholder="Enter Username" autocomplete="username" required>
+      </div>
+      <div class="auth-field">
+        <label for="dashboard-login-password">Password</label>
+        <input type="password" id="dashboard-login-password" class="auth-input" placeholder="Enter Password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary" id="btn-dashboard-login" style="width: 100%; justify-content: center;">
+        Login
+      </button>
+      <a class="auth-register" href="https://yashsoftsolution.com/contact/" target="_blank" rel="noopener noreferrer">
+        New user? Register here
+      </a>
+    </form>
+  </div>
+
+  <!-- hidden; kept so existing scripts that look for #home-btn keep working -->
+  <button id="home-btn" hidden aria-hidden="true" tabindex="-1"></button>
+
+  <div class="app" id="dashboard-app" style="display: none;">
+    <!-- Sidebar -->
+    <aside class="sidebar" role="navigation" aria-label="Main navigation">
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          <img src="icons/logo.png" alt="Tatkal Safari by Yashsoft" class="sidebar-logo" width="215" height="104">
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Profiles</div>
+          <button class="nav-item active" data-view="profiles">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            All Profiles
+            <span class="badge" id="profile-count">0</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Settings</div>
+          <button class="nav-item" id="nav-gmail-setup" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            Gmail Setup
+          </button>
+          <button class="nav-item" id="nav-server-setup" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            Server Setup
+          </button>
+        </div>
+
+        <div class="nav-section plan-nav-section">
+          <div class="nav-section-title">Subscription Plan</div>
+          <div class="plan-card" id="sidebar-plan-card" role="region" aria-label="Subscription plan status">
+            <div class="plan-card-top">
+              <span class="plan-card-kicker">My Plan</span>
+              <span class="plan-status-pill" id="plan-status-badge">Active</span>
+            </div>
+            <div class="plan-name" id="plan-name">Loading plan...</div>
+            <div class="plan-countdown-box">
+              <div class="plan-days-row">
+                <div class="plan-days-main">
+                  <span class="plan-days-value" id="plan-days-value">--</span>
+                  <span class="plan-days-unit" id="plan-days-unit">Days Left</span>
+                </div>
+                <span class="plan-duration-chip" id="plan-duration-chip" style="display:none;"></span>
+              </div>
+              <div class="plan-live-timer" id="plan-live-timer">Checking validity...</div>
+              <div class="plan-progress-track">
+                <div class="plan-progress-fill" id="plan-progress-bar"></div>
+              </div>
+              <div class="plan-meta-line" id="plan-expiry-line">Valid Till: --</div>
+            </div>
+            <div class="plan-support-box" id="plan-support-box">
+              <button type="button" class="btn-plan-buy" id="btn-buy-plan">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                Buy Plan
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Support</div>
+           <button class="nav-item" id="nav-help" type="button" aria-expanded="false" aria-controls="support-panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Help &amp; Support
+            <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="support-panel" id="support-panel" role="region" aria-label="Help and support">
+            <div class="support-company">Yashsoft Solution Pvt Ltd<small>Contact us to extend or renew your plan</small></div>
+            <ul class="support-list">
+              <li>
+                <a class="support-link" href="tel:+918818855762">
+                  <span class="support-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+                  <span class="support-text"><b>Support Phone 1</b><span>+91-8818855762</span></span>
+                </a>
+              </li>
+              <li>
+                <a class="support-link" href="tel:+919074363010">
+                  <span class="support-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+                  <span class="support-text"><b>Support Phone 2</b><span>+91-9074363010</span></span>
+                </a>
+              </li>
+              <li>
+                <a class="support-link" href="mailto:yashsoftsolution@gmail.com">
+                  <span class="support-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                  <span class="support-text"><b>Support Email</b><span>yashsoftsolution@gmail.com</span></span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="nav-section">
+          <button class="nav-item" id="btn-dashboard-logout" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Logout
+          </button>
+        </div>
+      </nav>
+      <div class="sidebar-foot">
+        Powered by <a href="https://www.yashsoftsolution.com" target="_blank" rel="noopener noreferrer">Yashsoft Solution</a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main" role="main">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Admin Dashboard</h1>
+          <p class="page-subtitle">Manage and organize your booking profiles</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button class="btn btn-primary" id="btn-create-profile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Profile
+          </button>
+          <div class="user-menu-wrap">
+            <button class="user-menu-btn" id="btn-user-menu" type="button" aria-haspopup="menu" aria-expanded="false" title="Account">
+              <span class="user-avatar" id="user-avatar-initial"></span>
+            </button>
+            <div class="user-dropdown" id="user-dropdown" role="menu">
+              <div class="user-dropdown-head">
+                <span class="user-dropdown-label">Signed in as</span>
+                <span class="user-dropdown-name" id="dashboard-username" title="Logged in user"></span>
+              </div>
+              <button class="user-dropdown-item" id="btn-header-logout" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Subscription Expired / Deactivated Banner -->
+      <section class="expired-banner" id="dashboard-expired-banner" role="alert" aria-live="polite">
+        <div class="expired-banner-head">
+          <div class="expired-banner-title-wrap">
+            <div class="expired-banner-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div>
+              <div class="expired-banner-title">Subscription Expired — Extension Deactivated</div>
+              <div class="expired-banner-desc" id="dashboard-expired-desc">
+                Your subscription plan has expired. Profiles, Kiosk Login, Gmail Setup, and all autofill &amp; automation services are deactivated until the admin renews or extends your plan.
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-banner-refresh-plan">
+            Check Subscription Status
+          </button>
+        </div>
+        <div class="expired-banner-contacts">
+          <span class="expired-contact-label">Support Team (Renew / Extend Plan):</span>
+          <a class="expired-contact-pill" href="tel:+918818855762">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            +91-8818855762
+          </a>
+          <a class="expired-contact-pill" href="tel:+919074363010">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            +91-9074363010
+          </a>
+          <a class="expired-contact-pill" href="mailto:yashsoftsolution@gmail.com">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            yashsoftsolution@gmail.com
+          </a>
+        </div>
+      </section>
+
+      <!-- Stats (auto-updated from the rendered cards) -->
+      <section class="stats-row" aria-label="Profile statistics">
+        <div class="stat-card">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div><div class="stat-value" id="stat-total">0</div><div class="stat-label">Total Profiles</div></div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div><div class="stat-value" id="stat-active">0</div><div class="stat-label">Active Profiles</div></div>
+        </div>
+        <div class="stat-card light">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+          <div><div class="stat-value" id="stat-inactive">0</div><div class="stat-label">Inactive Profiles</div></div>
+        </div>
+      </section>
+
+      <!-- Dedicated MPOnline Kiosk Login Card (Shared across all profiles) -->
+      <section class="profile-card" id="portal-login-card" style="margin-bottom: 18px;" aria-label="MPOnline Kiosk Login">
+        <div class="profile-header" style="margin-bottom: 12px;">
+          <div class="profile-identity">
+            <div class="profile-avatar-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div>
+              <h3 class="profile-title" style="display:flex;align-items:center;gap:8px;">
+                MPOnline Kiosk Login
+                <span class="active-badge" id="portal-login-status" style="display:none;">Saved</span>
+              </h3>
+              <div class="profile-subtitle">Saved once — auto-logs into Kiosk &amp; Payment pages for all profiles</div>
+            </div>
+          </div>
+          <label class="checkbox-label" style="margin: 0;">
+            <input type="checkbox" id="portal-autofill-login" checked>
+            <span>Auto-fill &amp; auto-login</span>
+          </label>
+        </div>
+        <form id="portal-login-form" style="display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 10px; align-items: end; padding-left: 6px;">
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" for="portal-login-email">Kiosk ID</label>
+            <div class="password-wrapper">
+              <input type="password" class="form-input" id="portal-login-email" placeholder="Enter Kiosk ID" autocomplete="off">
+              <button type="button" class="password-toggle" id="toggle-portal-login-email" aria-label="Toggle Kiosk ID visibility" title="Show/Hide Kiosk ID">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" for="portal-login-password">Kiosk Password</label>
+            <div class="password-wrapper">
+              <input type="password" class="form-input" id="portal-login-password" placeholder="Enter Kiosk Password" autocomplete="off">
+              <button type="button" class="password-toggle" id="toggle-portal-login-password" aria-label="Toggle password visibility" title="Show/Hide Password">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-save-portal-login">Save Kiosk Login</button>
+          <button type="button" class="btn btn-secondary btn-danger" id="btn-delete-portal-login" title="Delete saved kiosk login" aria-label="Delete saved kiosk login" style="padding: 10px 12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </form>
+
+        <!-- Manual Captcha Helper (below Email ID & Password) -->
+        <div id="portal-captcha-panel" style="display: none;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="min-width: 130px; height: 42px; display: flex; align-items: center; justify-content: center; background: #F4F5F0; border: 1px dashed rgba(17,17,17,0.16); border-radius: 8px; padding: 4px 8px;">
+              <img id="portal-captcha-img" alt="Login Captcha" style="max-height: 36px; max-width: 140px; object-fit: contain; display: none;">
+              <span id="portal-captcha-placeholder" style="font-size: 11px; color: var(--text-muted);">No captcha loaded</span>
+            </div>
+            <button type="button" class="btn btn-secondary" id="btn-fetch-portal-captcha" style="padding: 8px 12px; font-size: 12px;">Get Captcha</button>
+          </div>
+          <div style="min-width: 0;">
+            <input type="text" class="form-input" id="portal-captcha-answer" placeholder="Type captcha answer here..." autocomplete="off" style="width: 100%;">
+            <div id="portal-captcha-url" style="font-size: 11px; color: var(--text-muted); margin-top: 4px; word-break: break-all; display: none;"></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-fill-portal-captcha">Fill Captcha on Page</button>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" class="search-input" id="search-input" placeholder="Search profiles..." aria-label="Search profiles">
+        </div>
+        <select class="filter-select form-select" id="filter-select" aria-label="Filter profiles">
+          <option value="all">All Profiles</option>
+          <option value="active">Active Only</option>
+          <option value="inactive">Inactive Only</option>
+        </select>
+      </div>
+
+      <div class="profiles-container" id="profiles-container">
+        <!-- Profile cards rendered here -->
+      </div>
+      <div class="powered-main">Powered by <a href="https://www.yashsoftsolution.com" target="_blank" rel="noopener noreferrer">Yashsoft Solution</a></div>
+    </main>
+  </div>
+
+  <!-- Create/Edit Profile Modal -->
+  <div class="modal-overlay" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">New Profile</h2>
+        <button class="modal-close" id="modal-close" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form class="modal-body" id="profile-form">
+        <input type="hidden" id="profile-id" name="id">
+
+        <!-- Profile Details Section -->
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="profile-title">Profile Title *</label>
+            <input type="text" class="form-input" id="profile-title" name="profileTitle" required placeholder="e.g., Family Trip - June 2024">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="entry-gate">Entry Gate</label>
+            <input type="text" class="form-input" id="entry-gate" name="entryGate" placeholder="e.g., Gate 1, Main Gate">
+          </div>
+        </div>
+
+        <!-- Tourist Section -->
+        <div class="tourist-section">
+          <div class="tourist-header">
+            <h3 style="font-size: 14px; font-weight: 700;">Tourists (1-6)</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-add-tourist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Tourist
+            </button>
+          </div>
+          <div id="tourist-container"></div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-cancel">Cancel</button>
+        <button type="submit" form="profile-form" class="btn btn-primary" id="btn-save-profile">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gmail Setup Modal -->
+  <div class="modal-overlay" id="gmail-setup-modal" role="dialog" aria-modal="true" aria-labelledby="gmail-setup-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="gmail-setup-title">Gmail Setup</h2>
+        <button class="modal-close" id="gmail-setup-close" type="button" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form class="modal-body" id="gmail-setup-form">
+        <p class="profile-subtitle" style="margin-bottom: 14px;">Set the single Gmail inbox used to auto-fetch MPOnline OTP emails. Use a Google App Password (not your normal login password).</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="gmail-setup-email">Gmail Address</label>
+            <input type="email" class="form-input" id="gmail-setup-email" placeholder="e.g. yourname@gmail.com" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="gmail-setup-password">Gmail App Password</label>
+            <div class="password-wrapper">
+              <input type="password" class="form-input" id="gmail-setup-password" placeholder="16-character app password" autocomplete="off">
+              <button type="button" class="password-toggle" id="toggle-gmail-setup-password" aria-label="Toggle app password visibility" title="Show/Hide App Password">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <span class="active-badge" id="gmail-setup-status" style="display: none; margin-top: 8px;">Saved</span>
+          </div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-danger" id="btn-delete-gmail-setup">Delete</button>
+        <button type="button" class="btn btn-secondary" id="btn-cancel-gmail-setup">Cancel</button>
+        <button type="submit" form="gmail-setup-form" class="btn btn-primary" id="btn-save-gmail-setup">Save Gmail Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server Setup Modal -->
+  <div class="modal-overlay" id="server-setup-modal" role="dialog" aria-modal="true" aria-labelledby="server-setup-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="server-setup-title">Server Setup</h2>
+        <button class="modal-close" id="server-setup-close" type="button" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form class="modal-body" id="server-setup-form">
+        <p class="profile-subtitle" style="margin-bottom: 14px;">Base URL of the YS FillX Python server used for captcha solving and OTP fetch. Local: <b>http://localhost:8765</b>. Live: <b>https://api.yourdomain.com</b>.</p>
+        <div class="form-group">
+          <label class="form-label" for="server-setup-url">Server Base URL</label>
+          <input type="url" class="form-input" id="server-setup-url" placeholder="http://localhost:8765" autocomplete="off">
+          <span class="active-badge" id="server-setup-status" style="display: none; margin-top: 8px;">Saved</span>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-danger" id="btn-delete-server-setup">Reset</button>
+        <button type="button" class="btn btn-secondary" id="btn-cancel-server-setup">Cancel</button>
+        <button type="submit" form="server-setup-form" class="btn btn-primary" id="btn-save-server-setup">Save Server URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="secure-store.js"></script>
+  <script src="subscription.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
