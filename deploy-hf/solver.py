@@ -74,8 +74,9 @@ except ImportError:
         HAS_RAPIDOCR = False
 
 # Configuration
-OUTPUT_DIR = Path("output")
-OUTPUT_DIR.mkdir(exist_ok=True)
+# NOTE: the directory is created lazily (only the CLI writes files), so importing
+# this module never fails on a read-only filesystem.
+OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "output"))
 
 # Math character whitelist for OCR.
 # IMPORTANT: keep this ASCII-only. On Linux servers with an ASCII locale
@@ -89,7 +90,9 @@ MATH_CHAR_WHITELIST = "0123456789+-*/xX=()? "
 # LOGGING + CAPABILITY DIAGNOSTICS
 # ============================================================
 logger = logging.getLogger("safari.solver")
-if not logger.handlers:
+# When imported by server.py the root logger is already configured, so simply
+# propagate to it. When run as a standalone CLI, install a minimal handler.
+if not logging.getLogger().handlers:
     _handler = logging.StreamHandler()
     _handler.setFormatter(logging.Formatter("[solver] %(levelname)s %(message)s"))
     logger.addHandler(_handler)
@@ -451,8 +454,15 @@ except Exception:
     pass
 
 def _trace(trace: Optional[List[str]], msg: str, level: str = "info"):
-    """Log a diagnostic line and optionally append it to the response trace."""
-    getattr(logger, level)(msg)
+    """Log a diagnostic line and optionally append it to the response trace.
+
+    Informational trace lines are logged at DEBUG so production logs stay quiet;
+    warnings/errors are always logged. The response `trace` keeps every line.
+    """
+    if level == "info":
+        logger.debug(msg)
+    else:
+        getattr(logger, level)(msg)
     if trace is not None:
         trace.append(msg)
 
@@ -841,6 +851,7 @@ def vote_best_answer(candidates: List[Tuple[str, Any, str, bool, str]]) -> Tuple
 # SAVE RESULT
 # ============================================================
 def save_result(data: Dict[str, Any], out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
     result_path = out_dir / "result.json"
     with open(result_path, "w") as f:
         json.dump(data, f, indent=2)
@@ -1038,7 +1049,7 @@ def solve_from_numpy(np_img: np.ndarray, save_images: bool = False) -> Dict[str,
 
 def solve_from_bytes(image_bytes: bytes, save_images: bool = False) -> Dict[str, Any]:
     """Solve a math captcha from raw image bytes (PNG/JPEG/etc.)."""
-    logger.info("[solve] received image bytes=%d", len(image_bytes or b""))
+    logger.debug("[solve] received image bytes=%d", len(image_bytes or b""))
     arr = np.frombuffer(image_bytes, dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None:
@@ -1059,7 +1070,7 @@ def solve_from_bytes(image_bytes: bytes, save_images: bool = False) -> Dict[str,
             "candidates": [],
             "diagnostics": {"capabilities": get_capabilities(), "trace": ["cv2.imdecode returned None"]},
         }
-    logger.info("[solve] decoded image shape=%s dtype=%s", getattr(img, "shape", None), getattr(img, "dtype", None))
+    logger.debug("[solve] decoded image shape=%s dtype=%s", getattr(img, "shape", None), getattr(img, "dtype", None))
     return _solve_from_numpy_internal(img, save_images)
 
 
@@ -1072,7 +1083,7 @@ def solve_from_base64(b64_string: str, save_images: bool = False) -> Dict[str, A
         if "," in b64_string:
             b64_string = b64_string.split(",", 1)[1]
         image_bytes = base64.b64decode(b64_string)
-        logger.info("[solve] base64 decoded to %d bytes (input length=%d)", len(image_bytes), len(b64_string))
+        logger.debug("[solve] base64 decoded to %d bytes (input length=%d)", len(image_bytes), len(b64_string))
     except Exception as exc:
         logger.error("[solve] base64 decode failed: %s: %s", type(exc).__name__, exc)
         return {
@@ -1137,6 +1148,7 @@ def main():
         sys.exit(1)
 
     source = args[0]
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     # Step 1: Resolve input (single-fetch guarantee)
     solved_image_path, input_mode, source_display = resolve_input(source, OUTPUT_DIR, no_download)

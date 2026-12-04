@@ -17,6 +17,7 @@
     "https://www.mponline.gov.in/*",
     "http://127.0.0.1:8765/*",
     "http://localhost:8765/*",
+    "https://safari-testing-api.onrender.com/*",
     "https://safari-api.yashsoftsolution.com/*",
     "https://api.yashsoftsolution.com/*"
   ],
