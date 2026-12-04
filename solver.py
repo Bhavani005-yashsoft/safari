@@ -74,8 +74,9 @@ except ImportError:
         HAS_RAPIDOCR = False
 
 # Configuration
-OUTPUT_DIR = Path("output")
-OUTPUT_DIR.mkdir(exist_ok=True)
+# NOTE: the directory is created lazily (only the CLI writes files), so importing
+# this module never fails on a read-only filesystem.
+OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "output"))
 
 # Math character whitelist for OCR.
 # IMPORTANT: keep this ASCII-only. On Linux servers with an ASCII locale
@@ -86,10 +87,12 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 MATH_CHAR_WHITELIST = "0123456789+-*/xX=()? "
 
 # ============================================================
-# LOGGING + CAPABILITY DIAGNOSTICS
+# LOGGING + CAPABILITY DETECTION
 # ============================================================
 logger = logging.getLogger("safari.solver")
-if not logger.handlers:
+# When imported by server.py the root logger is already configured, so simply
+# propagate to it. When run as a standalone CLI, install a minimal handler.
+if not logging.getLogger().handlers:
     _handler = logging.StreamHandler()
     _handler.setFormatter(logging.Formatter("[solver] %(levelname)s %(message)s"))
     logger.addHandler(_handler)
@@ -124,19 +127,6 @@ def get_capabilities() -> Dict[str, Any]:
             caps["tesseract_error"] = f"{type(exc).__name__}: {exc}"
     return caps
 
-
-def log_capabilities_once() -> Dict[str, Any]:
-    caps = get_capabilities()
-    if not getattr(log_capabilities_once, "_logged", False):
-        logger.info("OCR capabilities: %s", caps)
-        if caps.get("tesseract_error"):
-            logger.error(
-                "Tesseract binary is NOT usable: %s. Install it (apt-get install -y tesseract-ocr) "
-                "or enable rapidocr/easyocr fallback.",
-                caps["tesseract_error"],
-            )
-        log_capabilities_once._logged = True
-    return caps
 
 # ============================================================
 # PERSISTENT HTTP SESSION (connection pooling)
@@ -450,32 +440,18 @@ try:
 except Exception:
     pass
 
-def _trace(trace: Optional[List[str]], msg: str, level: str = "info"):
-    """Log a diagnostic line and optionally append it to the response trace."""
-    getattr(logger, level)(msg)
-    if trace is not None:
-        trace.append(msg)
-
-
-def run_tesseract_fast(img: np.ndarray, trace: Optional[List[str]] = None) -> Optional[str]:
+def run_tesseract_fast(img: np.ndarray) -> Optional[str]:
     """Single fast Tesseract pass: psm 7 + math whitelist on primary variant."""
     if not HAS_TESSERACT:
-        _trace(trace, "pytesseract module not importable", "warning")
         return None
     try:
         text = pytesseract.image_to_string(img, config=_TESSERACT_CONFIG).strip()
-        _trace(trace, f"tesseract_psm7 raw text={text!r}")
         return text if text else None
-    except Exception as exc:
-        _trace(
-            trace,
-            f"tesseract_psm7 FAILED: {type(exc).__name__}: {exc}",
-            "error",
-        )
+    except Exception:
         return None
 
 
-def run_tesserocr_fast(img: np.ndarray, trace: Optional[List[str]] = None) -> Optional[str]:
+def run_tesserocr_fast(img: np.ndarray) -> Optional[str]:
     """Ultra-fast in-process Tesseract via tesserocr."""
     if not HAS_TESSEROCR:
         return None
@@ -485,10 +461,8 @@ def run_tesserocr_fast(img: np.ndarray, trace: Optional[List[str]] = None) -> Op
             api.SetVariable("tessedit_char_whitelist", MATH_CHAR_WHITELIST)
             api.SetImage(pil_img)
             text = api.GetUTF8Text().strip()
-            _trace(trace, f"tesserocr raw text={text!r}")
             return text if text else None
-    except Exception as exc:
-        _trace(trace, f"tesserocr FAILED: {type(exc).__name__}: {exc}", "warning")
+    except Exception:
         return None
 
 
@@ -524,7 +498,7 @@ def _extract_rapidocr_text(output: Any) -> str:
     return ""
 
 
-def run_rapidocr_fast(img: np.ndarray, trace: Optional[List[str]] = None) -> Optional[str]:
+def run_rapidocr_fast(img: np.ndarray) -> Optional[str]:
     """ONNX-based OCR via rapidocr (no system tesseract binary needed)."""
     if not HAS_RAPIDOCR:
         return None
@@ -533,11 +507,8 @@ def run_rapidocr_fast(img: np.ndarray, trace: Optional[List[str]] = None) -> Opt
         output = reader(img)
         combined = _extract_rapidocr_text(output)
         if combined:
-            _trace(trace, f"rapidocr ({_RAPIDOCR_FLAVOR}) raw text={combined!r}")
             return combined
-        _trace(trace, "rapidocr returned no text")
-    except Exception as exc:
-        _trace(trace, f"rapidocr FAILED: {type(exc).__name__}: {exc}", "warning")
+    except Exception:
         return None
     return None
 
@@ -545,7 +516,6 @@ def run_rapidocr_fast(img: np.ndarray, trace: Optional[List[str]] = None) -> Opt
 def run_ocr_primary(
     variant_arrays: List[np.ndarray],
     variant_names: List[str],
-    trace: Optional[List[str]] = None,
 ) -> Tuple[Optional[str], str]:
     """
     Run primary OCR pass on the first (best) variant.
@@ -553,18 +523,17 @@ def run_ocr_primary(
     """
     # Try ultra-fast engines first
     if HAS_TESSEROCR:
-        text = run_tesserocr_fast(variant_arrays[0], trace)
+        text = run_tesserocr_fast(variant_arrays[0])
         if text:
             return text, "tesserocr_psm7"
     if HAS_RAPIDOCR:
-        text = run_rapidocr_fast(variant_arrays[0], trace)
+        text = run_rapidocr_fast(variant_arrays[0])
         if text:
             return text, "rapidocr"
     # Fallback to pytesseract (subprocess but fast path)
-    text = run_tesseract_fast(variant_arrays[0], trace)
+    text = run_tesseract_fast(variant_arrays[0])
     if text:
         return text, "tesseract_psm7"
-    _trace(trace, "primary OCR produced no text from any engine", "warning")
     return None, "none"
 
 
@@ -585,7 +554,6 @@ def run_tesseract_variant(args: Tuple[np.ndarray, str, int]) -> Tuple[str, Optio
 def run_tesseract_parallel(
     variant_arrays: List[np.ndarray],
     variant_names: List[str],
-    trace: Optional[List[str]] = None,
 ) -> List[Tuple[str, str]]:
     """Run fallback Tesseract passes in parallel."""
     tasks = []
@@ -602,20 +570,14 @@ def run_tesseract_parallel(
         futures = [executor.submit(run_tesseract_variant, t) for t in tasks]
         for f in as_completed(futures):
             method, text, error = f.result()
-            if error:
-                _trace(trace, f"{method} FAILED: {error}", "warning")
-            elif text:
-                _trace(trace, f"{method} raw text={text!r}")
+            if text and not error:
                 results.append((method, text))
-    if not results:
-        _trace(trace, f"fallback OCR produced no text ({len(tasks)} passes)", "warning")
     return results
 
 
 def run_easyocr_fallback(
     variant_arrays: List[np.ndarray],
     variant_names: List[str],
-    trace: Optional[List[str]] = None,
 ) -> List[Tuple[str, str]]:
     """Run EasyOCR as last resort fallback."""
     if not HAS_EASYOCR:
@@ -631,12 +593,11 @@ def run_easyocr_fallback(
                     texts = [r[1] for r in result]
                     combined = " ".join(texts).strip()
                     if combined:
-                        _trace(trace, f"easy_{name} raw text={combined!r}")
                         results.append((f"easy_{name}", combined))
-            except Exception as exc:
-                _trace(trace, f"easy_{name} FAILED: {type(exc).__name__}: {exc}", "warning")
-    except Exception as exc:
-        _trace(trace, f"easyocr init FAILED: {type(exc).__name__}: {exc}", "warning")
+            except Exception:
+                pass
+    except Exception:
+        pass
     return results
 
 
@@ -841,6 +802,7 @@ def vote_best_answer(candidates: List[Tuple[str, Any, str, bool, str]]) -> Tuple
 # SAVE RESULT
 # ============================================================
 def save_result(data: Dict[str, Any], out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
     result_path = out_dir / "result.json"
     with open(result_path, "w") as f:
         json.dump(data, f, indent=2)
@@ -859,11 +821,8 @@ def _solve_from_numpy_internal(np_img: np.ndarray, save_images: bool = False) ->
     solve_primary_ms, solve_final_ms, processing_ms.
     """
     timer = Timer()
-    caps = log_capabilities_once()
-    trace: List[str] = []
 
     if np_img is None or getattr(np_img, "size", 0) == 0:
-        _trace(trace, "received empty/invalid numpy image", "error")
         return {
             "ok": False,
             "fast_path": False,
@@ -878,10 +837,7 @@ def _solve_from_numpy_internal(np_img: np.ndarray, save_images: bool = False) ->
             "processing_ms": 0,
             "errors": ["Empty image"],
             "candidates": [],
-            "diagnostics": {"capabilities": caps, "trace": trace},
         }
-
-    _trace(trace, f"input image shape={getattr(np_img, 'shape', None)} dtype={getattr(np_img, 'dtype', None)}")
 
     # ---- Write numpy array to a temp path so preprocess_image_fast can read it ----
     import tempfile
@@ -891,23 +847,19 @@ def _solve_from_numpy_internal(np_img: np.ndarray, save_images: bool = False) ->
 
     try:
         # Step 1: Preprocess
-        variant_arrays, variant_names, roi = preprocess_image_fast(tmp_path, save_images)
+        variant_arrays, variant_names, _ = preprocess_image_fast(tmp_path, save_images)
         timer.checkpoint("preprocess")
-        _trace(trace, f"preprocess variants={variant_names} shapes={[getattr(v, 'shape', None) for v in variant_arrays]} roi={None if roi is None else roi.shape}")
 
         # Step 2: Primary OCR pass
-        primary_text, primary_engine = run_ocr_primary(variant_arrays, variant_names, trace)
+        primary_text, primary_engine = run_ocr_primary(variant_arrays, variant_names)
         timer.checkpoint("ocr_primary")
-        _trace(trace, f"primary OCR engine={primary_engine} text={primary_text!r}")
 
         candidates = []
         primary_normalized = ""
         if primary_text:
             primary_normalized = normalize_math_expression(primary_text)
-            _trace(trace, f"primary normalized={primary_normalized!r}")
             if primary_normalized:
                 answer, expr_type, passed, error = solve_expression(primary_normalized)
-                _trace(trace, f"primary solve answer={answer} type={expr_type} passed={passed} error={error!r}")
                 candidates.append((primary_engine, answer, expr_type, passed, error))
 
         question_raw = primary_text or ""
@@ -922,7 +874,6 @@ def _solve_from_numpy_internal(np_img: np.ndarray, save_images: bool = False) ->
                 timer.get_ms("ocr_primary") +
                 timer.get_ms("solve_primary")
             )
-            _trace(trace, f"FAST PATH solved answer={best_answer} in {processing_ms}ms")
             return {
                 "ok": True,
                 "fast_path": True,
@@ -944,26 +895,23 @@ def _solve_from_numpy_internal(np_img: np.ndarray, save_images: bool = False) ->
                     {"method": m, "answer": a, "type": t, "passed": p, "error": e}
                     for m, a, t, p, e in candidates
                 ],
-                "diagnostics": {"capabilities": caps, "trace": trace},
             }
 
         # Step 3: Fallback Tesseract passes
-        fallback_results = run_tesseract_parallel(variant_arrays, variant_names, trace)
+        fallback_results = run_tesseract_parallel(variant_arrays, variant_names)
         timer.checkpoint("ocr_fallback")
 
         for method, text in fallback_results:
             normalized = normalize_math_expression(text)
             if not normalized:
-                _trace(trace, f"{method} normalized empty (text={text!r})", "warning")
                 continue
             answer, expr_type, passed, error = solve_expression(normalized)
-            _trace(trace, f"{method} answer={answer} type={expr_type} passed={passed} error={error!r}")
             candidates.append((method, answer, expr_type, passed, error))
 
         # Step 4: EasyOCR last resort
         best_answer, best_type, best_passed, errors = vote_best_answer(candidates)
         if not best_passed and HAS_EASYOCR:
-            easy_results = run_easyocr_fallback(variant_arrays, variant_names, trace)
+            easy_results = run_easyocr_fallback(variant_arrays, variant_names)
             for method, text in easy_results:
                 normalized = normalize_math_expression(text)
                 if not normalized:
@@ -980,23 +928,6 @@ def _solve_from_numpy_internal(np_img: np.ndarray, save_images: bool = False) ->
             timer.get_ms("ocr_fallback") +
             timer.get_ms("solve_primary") +
             timer.get_ms("solve_final")
-        )
-
-        diagnostics = {"capabilities": caps, "trace": trace}
-        if not question_raw:
-            diagnostics["hint"] = (
-                "OCR produced no text at all. Check diagnostics.capabilities.tesseract_error. "
-                "If it mentions TesseractNotFoundError, install the system tesseract binary "
-                "(apt-get install -y tesseract-ocr) or enable rapidocr/easyocr."
-            )
-            if caps.get("tesseract_error") and not caps.get("has_rapidocr"):
-                errors = list(errors or [])
-                errors.append("OCR unavailable: " + str(caps["tesseract_error"]))
-        _trace(
-            trace,
-            f"RESULT ok={best_passed} answer={best_answer} engine={primary_engine} "
-            f"candidates={len(candidates)} errors={errors} total={processing_ms}ms",
-            "info" if best_passed else "warning",
         )
 
         return {
@@ -1021,7 +952,6 @@ def _solve_from_numpy_internal(np_img: np.ndarray, save_images: bool = False) ->
                 {"method": m, "answer": a, "type": t, "passed": p, "error": e}
                 for m, a, t, p, e in candidates
             ],
-            "diagnostics": diagnostics,
         }
 
     finally:
@@ -1038,7 +968,7 @@ def solve_from_numpy(np_img: np.ndarray, save_images: bool = False) -> Dict[str,
 
 def solve_from_bytes(image_bytes: bytes, save_images: bool = False) -> Dict[str, Any]:
     """Solve a math captcha from raw image bytes (PNG/JPEG/etc.)."""
-    logger.info("[solve] received image bytes=%d", len(image_bytes or b""))
+    logger.debug("[solve] received image bytes=%d", len(image_bytes or b""))
     arr = np.frombuffer(image_bytes, dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None:
@@ -1057,9 +987,8 @@ def solve_from_bytes(image_bytes: bytes, save_images: bool = False) -> Dict[str,
             "processing_ms": 0,
             "errors": ["Could not decode image bytes"],
             "candidates": [],
-            "diagnostics": {"capabilities": get_capabilities(), "trace": ["cv2.imdecode returned None"]},
         }
-    logger.info("[solve] decoded image shape=%s dtype=%s", getattr(img, "shape", None), getattr(img, "dtype", None))
+    logger.debug("[solve] decoded image shape=%s dtype=%s", getattr(img, "shape", None), getattr(img, "dtype", None))
     return _solve_from_numpy_internal(img, save_images)
 
 
@@ -1072,7 +1001,7 @@ def solve_from_base64(b64_string: str, save_images: bool = False) -> Dict[str, A
         if "," in b64_string:
             b64_string = b64_string.split(",", 1)[1]
         image_bytes = base64.b64decode(b64_string)
-        logger.info("[solve] base64 decoded to %d bytes (input length=%d)", len(image_bytes), len(b64_string))
+        logger.debug("[solve] base64 decoded to %d bytes (input length=%d)", len(image_bytes), len(b64_string))
     except Exception as exc:
         logger.error("[solve] base64 decode failed: %s: %s", type(exc).__name__, exc)
         return {
@@ -1089,10 +1018,6 @@ def solve_from_base64(b64_string: str, save_images: bool = False) -> Dict[str, A
             "processing_ms": 0,
             "errors": [f"base64 decode error: {exc}"],
             "candidates": [],
-            "diagnostics": {
-                "capabilities": get_capabilities(),
-                "trace": [f"base64 decode failed: {type(exc).__name__}: {exc}"],
-            },
         }
     return solve_from_bytes(image_bytes, save_images)
 
@@ -1137,6 +1062,7 @@ def main():
         sys.exit(1)
 
     source = args[0]
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     # Step 1: Resolve input (single-fetch guarantee)
     solved_image_path, input_mode, source_display = resolve_input(source, OUTPUT_DIR, no_download)

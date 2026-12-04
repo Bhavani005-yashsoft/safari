@@ -17,7 +17,6 @@ FastAPI service for math-captcha OCR solving and Gmail OTP fetching.
 - `GET /` — service index
 - `GET /health` — liveness (always 200)
 - `GET /ready` — readiness (503 if the solver / OCR backend is unavailable)
-- `GET /diagnostics` — capabilities + live OCR self-test
 - `POST /solve-captcha` — solve a math captcha (`image_base64` preferred, or `image_url`)
 - `POST|GET /fetch-otp`, `POST|GET /latest-otp` — fetch an OTP from Gmail via IMAP
 

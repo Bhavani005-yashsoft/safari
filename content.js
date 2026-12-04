@@ -525,23 +525,6 @@
     console.log('[TATKAL SAFARI]', ...args);
   }
 
-  // Step-by-step captcha diagnostics (always visible in DevTools console).
-  function csLog(step, message, extra) {
-    console.log(`[CaptchaSolve][STEP ${step}] ${message}`, extra === undefined ? '' : extra);
-  }
-
-  function csWarn(step, message, extra) {
-    console.warn(`[CaptchaSolve][STEP ${step}] ${message}`, extra === undefined ? '' : extra);
-  }
-
-  function csError(step, message, error, extra) {
-    const payload = { ...(extra || {}) };
-    if (error !== undefined) {
-      payload.error = error && (error.stack || error.message || String(error));
-    }
-    console.error(`[CaptchaSolve][STEP ${step}] FAILED: ${message}`, payload);
-  }
-
   /**
    * Best-effort visibility check that also works in test environments where
    * offsetParent is not implemented.
@@ -2628,12 +2611,6 @@
 
     log(`[EntryGate] Dropdown found: id="${el.id}" name="${el.name}" options=${el.options.length}`);
     log(`[EntryGate] Profile value to match: "${value}"`);
-
-    // Log all options for diagnostics
-    for (let i = 0; i < el.options.length; i++) {
-      const opt = el.options[i];
-      log(`[EntryGate] Option[${i}]: value="${opt.value}" text="${opt.text}"`);
-    }
 
     const success = await handlePostbackDropdown(el, value);
 
@@ -6317,24 +6294,12 @@ function fillVisitorRowByColumns(row, tourist) {
     }
 
     if (!imgEl || !inputEl) {
-      csWarn(0, 'Captcha elements not both present', { img: !!imgEl, input: !!inputEl, pageUrl: window.location.href });
       log('[CaptchaSolve] Captcha elements not both present (img:', !!imgEl, 'input:', !!inputEl, ')');
       return { success: false, error: 'Captcha elements not found on this page' };
     }
 
-    csLog(0, 'Captcha elements detected, starting auto-solve', {
-      imageId: imgEl.id,
-      imageSrc: imgEl.currentSrc || imgEl.src || '',
-      inputId: inputEl.id
-    });
     log('[CaptchaSolve] Both captcha image and answer input detected, starting auto-solve...');
-    const result = await solveAndFillCaptcha();
-    if (result && result.success) {
-      csLog(10, 'Captcha solve result: SUCCESS', { answer: result.answer });
-    } else {
-      csError(10, 'Captcha solve result: FAILED', null, { result });
-    }
-    return result;
+    return await solveAndFillCaptcha();
   }
 
   /**
@@ -6387,7 +6352,6 @@ function fillVisitorRowByColumns(row, tourist) {
     const startTime = Date.now();
     const selectors = SELECTORS.loginForm.captchaImage.split(', ');
 
-    csLog(1, 'Waiting for captcha image to load', { maxWaitMs, selectors });
     log('[CaptchaSolve] Waiting for captcha image to load...');
 
     let lastCaptureError = null;
@@ -6407,16 +6371,10 @@ function fillVisitorRowByColumns(row, tourist) {
             }
             ctx.drawImage(imgEl, 0, 0);
             const dataUrl = canvas.toDataURL('image/png');
-            csLog(1, 'Captcha image loaded & captured', { selector: sel, width: imgEl.naturalWidth, height: imgEl.naturalHeight, dataUrlLength: dataUrl.length, src });
             log('[CaptchaSolve] Captcha image loaded & captured:', { selector: sel, width: imgEl.naturalWidth, height: imgEl.naturalHeight, dataUrlLength: dataUrl.length });
             return { success: true, dataUrl, src, pageUrl: window.location.href };
           } catch (err) {
             lastCaptureError = err;
-            csError(1, 'Canvas capture failed (image may be cross-origin/tainted)', err, {
-              selector: sel,
-              src,
-              hint: 'Captcha image cross-origin hai to canvas toDataURL block ho jata hai.'
-            });
             log('[CaptchaSolve] Canvas capture failed:', err);
           }
         }
@@ -6425,17 +6383,6 @@ function fillVisitorRowByColumns(row, tourist) {
       await new Promise(r => setTimeout(r, 200));
     }
 
-    const selectorStates = selectors.map((sel) => {
-      const el = document.querySelector(sel.trim());
-      return {
-        selector: sel,
-        found: !!el,
-        complete: el ? el.complete : null,
-        naturalWidth: el ? el.naturalWidth : null,
-        src: el ? (el.currentSrc || el.src || el.getAttribute('src') || '') : ''
-      };
-    });
-    csError(1, 'Timeout waiting for captcha image', null, { maxWaitMs, selectorStates, lastCaptureError });
     log('[CaptchaSolve] Timeout waiting for captcha image');
     if (lastCaptureError) {
       return {
@@ -6454,18 +6401,14 @@ function fillVisitorRowByColumns(row, tourist) {
    */
   async function solveAndFillCaptcha() {
     const cfg = CONFIG.captchaSolve;
-    csLog(0, 'Captcha solve started', { enabled: !!(cfg && cfg.enabled) });
     if (!cfg || !cfg.enabled) {
-      csError(0, 'Auto-solve disabled in config');
       log('[CaptchaSolve] Auto-solve disabled in config');
       return { success: false, error: 'Auto-solve is disabled' };
     }
 
     // 1. Wait for captcha image to load, then capture to base64
-    csLog(1, 'Capturing captcha image...');
     const capture = await waitForCaptchaImageAndCapture(15000);
     if (!capture.success || !capture.dataUrl) {
-      csError(1, 'Could not capture captcha image', capture.error, { capture });
       log('[CaptchaSolve] Could not capture captcha image:', capture.error);
       return { success: false, error: capture.error || 'Captcha image not captured' };
     }
@@ -6474,21 +6417,14 @@ function fillVisitorRowByColumns(row, tourist) {
     const imageBase64 = capture.dataUrl.includes(',')
       ? capture.dataUrl.split(',')[1]
       : capture.dataUrl;
-    csLog(2, 'Base64 payload prepared', {
-      base64Length: imageBase64.length,
-      hadDataUrlPrefix: capture.dataUrl.includes(','),
-      pageUrl: capture.pageUrl
-    });
 
     // 2. POST to the configured solve API
     let captchaEndpoint = '';
     try {
       captchaEndpoint = await getApiEndpoint('/solve-captcha');
     } catch (err) {
-      csError(3, 'Could not resolve API endpoint', err);
       return { success: false, error: `Could not resolve API endpoint: ${err.message || err}` };
     }
-    csLog(3, 'Calling captcha API', { endpoint: captchaEndpoint, requestTimeoutMs: cfg.requestTimeoutMs });
     log('[CaptchaSolve] POSTing to', captchaEndpoint, { pageUrl: capture.pageUrl, base64Length: imageBase64.length });
     try {
       const controller = new AbortController();
@@ -6508,13 +6444,6 @@ function fillVisitorRowByColumns(row, tourist) {
       } catch (fetchErr) {
         clearTimeout(timeoutId);
         const isAbort = fetchErr && fetchErr.name === 'AbortError';
-        csError(4, isAbort ? 'Request timed out' : 'Network/CORS error while calling captcha API', fetchErr, {
-          endpoint: captchaEndpoint,
-          isAbort,
-          hint: isAbort
-            ? 'Server ne time par jawab nahi diya. Proxy/server timeout check karo.'
-            : 'URL reachable hai? CORS allowed hai? .env API_BASE_URL sahi hai?'
-        });
         return {
           success: false,
           error: isAbort
@@ -6524,48 +6453,21 @@ function fillVisitorRowByColumns(row, tourist) {
       }
       clearTimeout(timeoutId);
 
-      csLog(4, 'HTTP response received', {
-        status: resp.status,
-        ok: resp.ok,
-        statusText: resp.statusText,
-        type: resp.type,
-        url: resp.url
-      });
-
-      const rawText = await resp.text().catch((readErr) => {
-        csError(4, 'Failed to read response body', readErr);
-        return '';
-      });
-      csLog(4, 'Raw response body', { length: rawText.length, preview: rawText.slice(0, 500) });
+      const rawText = await resp.text().catch(() => '');
 
       let data = {};
       try {
         data = rawText ? JSON.parse(rawText) : {};
-      } catch (parseErr) {
-        csError(5, 'Response is not valid JSON', parseErr, { rawText: rawText.slice(0, 500) });
+      } catch (_) {
         return { success: false, error: `Invalid JSON from API: ${rawText.slice(0, 120)}` };
       }
 
       if (!resp.ok) {
-        csError(4, 'API returned an error status', null, { status: resp.status, body: data });
         return {
           success: false,
           error: (data && (data.detail || data.error)) || `HTTP ${resp.status} ${resp.statusText}`
         };
       }
-
-      csLog(5, 'Parsed JSON response', {
-        ok: data.ok,
-        answer: data.answer,
-        verified: data.verified,
-        errors: data.errors,
-        question_raw: data.question_raw,
-        question_normalized: data.question_normalized,
-        expression_type: data.expression_type,
-        ocr_engine: data.ocr_engine,
-        processing_ms: data.processing_ms,
-        diagnostics: data.diagnostics
-      });
 
       // Log full response for debugging misread cases
       log('[CaptchaSolve] Parsed JSON response:', {
@@ -6640,24 +6542,14 @@ function fillVisitorRowByColumns(row, tourist) {
       }
 
       if (!answer) {
-        csError(6, 'No valid numeric answer found in API response', null, {
-          answer: data.answer,
-          candidates: data.candidates,
-          question_normalized: data.question_normalized,
-          expression_type: data.expression_type,
-          errors: data.errors,
-          diagnostics: data.diagnostics
-        });
         log('[CaptchaSolve] No valid numeric answer found in response:', data);
         return { success: false, error: 'No valid numeric answer in API response' };
       }
 
-      csLog(6, 'Answer extracted', { answer, expression_type: data.expression_type, verified: data.verified });
       log('[CaptchaSolve] Final answer to fill:', answer);
 
       // 3. Fill the answer into #txtCaptchatext using direct bound value setter
       // (respects maxlength="3" and onkeypress="return isNumber(event)" by setting value directly)
-      csLog(7, 'Locating captcha answer input', { selectors: SELECTORS.loginForm.captchaAnswer });
       let inputEl = null;
       let matchedSelector = '';
       for (const sel of SELECTORS.loginForm.captchaAnswer) {
@@ -6670,12 +6562,10 @@ function fillVisitorRowByColumns(row, tourist) {
       }
 
       if (!inputEl) {
-        csError(7, 'Captcha answer input not found', null, { selectors: SELECTORS.loginForm.captchaAnswer });
         log('[CaptchaSolve] Captcha input NOT found. Selectors tried:', SELECTORS.loginForm.captchaAnswer);
         return { success: false, error: 'Captcha input (#txtCaptchatext) not found on this page.' };
       }
 
-      csLog(7, 'Captcha answer input found', { selector: matchedSelector, id: inputEl.id, name: inputEl.name });
       log('[CaptchaSolve] Found captcha input via selector:', matchedSelector);
 
       // Direct bound value setter (bypasses onkeypress/maxlength restrictions)
@@ -6699,7 +6589,6 @@ function fillVisitorRowByColumns(row, tourist) {
       // Track fill result
       const filled = { success: true, error: null };
 
-      csLog(8, 'Answer written to input & events dispatched', { answer, inputValue: inputEl.value });
       log('[CaptchaSolve] Answer set and events dispatched to #txtCaptchatext');
       if (filled.success) {
         log('[CaptchaSolve] Answer filled into #txtCaptchatext');
@@ -6709,12 +6598,6 @@ function fillVisitorRowByColumns(row, tourist) {
         const verifyEl = document.getElementById('txtCaptchatext') ||
                          document.querySelector('input[name$="txtCaptchatext"]');
         const persistedValue = verifyEl ? verifyEl.value : 'ELEMENT_NOT_FOUND';
-        csLog(9, 'Post-fill verification', {
-          selector: verifyEl ? '#txtCaptchatext / input[name$="txtCaptchatext"]' : 'none',
-          value: persistedValue,
-          expected: answer,
-          match: persistedValue === answer
-        });
         log('[CaptchaSolve] Post-fill verification (50ms):', {
           selector: verifyEl ? '#txtCaptchatext / input[name$="txtCaptchatext"]' : 'none',
           value: persistedValue,
@@ -6723,33 +6606,23 @@ function fillVisitorRowByColumns(row, tourist) {
         });
 
         if (persistedValue !== answer) {
-          csWarn(9, 'Value was cleared/overwritten by page scripts; retrying fill');
           log('[CaptchaSolve] WARNING: Value was cleared/overwritten by page scripts! Re-filling...');
           // Retry once with robustSetInputValue directly on the verified element
           if (verifyEl) {
             const retryFilled = await robustSetInputValue(verifyEl, answer, 'Captcha Answer (retry)');
             await new Promise(r => setTimeout(r, 50));
             const retryValue = verifyEl.value;
-            if (retryValue === answer) {
-              csLog(9, 'Retry fill succeeded', { value: retryValue });
-            } else {
-              csError(9, 'Retry fill failed; value still mismatch', null, { value: retryValue, expected: answer });
-            }
             log('[CaptchaSolve] Retry verification:', { value: retryValue, match: retryValue === answer });
             return { success: retryValue === answer, answer, filled: retryValue === answer, error: retryValue === answer ? undefined : 'Value cleared by page after retry' };
           }
-          csError(9, 'Value cleared and verification element missing');
           return { success: false, answer, filled: false, error: 'Value cleared by page scripts after fill' };
         }
 
-        csLog(9, 'Captcha solved and filled successfully', { answer });
         return { success: true, answer, filled: true };
       }
 
-      csError(8, 'Failed to fill answer', null, { error: filled.error, answer });
       return { success: false, answer, error: filled.error || 'Failed to fill answer' };
     } catch (err) {
-      csError('?', 'Unexpected exception during captcha solve', err);
       log('[CaptchaSolve] Exception:', err);
       return { success: false, error: err.message || String(err) };
     }

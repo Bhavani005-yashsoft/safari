@@ -395,12 +395,11 @@ def _error_result(message: str) -> dict:
         "processing_ms": 0,
         "errors": [message],
         "candidates": [],
-        "diagnostics": {},
     }
 
 
 def _log_solve_result(result: dict, started: float):
-    """Log a compact summary at INFO; the full trace only at DEBUG (less noise)."""
+    """Log a compact summary at INFO."""
     elapsed = int((time.perf_counter() - started) * 1000)
     logger.info(
         "solve result ok=%s answer=%s engine=%s verified=%s errors=%s wall=%dms",
@@ -411,14 +410,6 @@ def _log_solve_result(result: dict, started: float):
         result.get("errors"),
         elapsed,
     )
-    diag = result.get("diagnostics") or {}
-    caps = diag.get("capabilities") or {}
-    if caps.get("tesseract_error"):
-        logger.error("tesseract_error=%s", caps["tesseract_error"])
-    for line in diag.get("trace") or []:
-        logger.debug("solve trace: %s", line)
-    if diag.get("hint"):
-        logger.warning("solve hint: %s", diag["hint"])
 
 
 def _run_solver(payload: SolveCaptchaRequest) -> dict:
@@ -438,9 +429,7 @@ def _run_solver(payload: SolveCaptchaRequest) -> dict:
 
     if solver is None:
         logger.error("solver.py is not importable: %s", SOLVER_IMPORT_ERROR)
-        result = _error_result("solver.py import failed on server")
-        result["diagnostics"] = {"import_error": SOLVER_IMPORT_ERROR}
-        return result
+        return _error_result("solver.py import failed on server")
 
     if payload.image_base64:
         if len(payload.image_base64) > MAX_IMAGE_BYTES * 4 // 3 + 64:
@@ -466,37 +455,14 @@ def _run_solver(payload: SolveCaptchaRequest) -> dict:
 # ── Routes ─────────────────────────────────────────────────────────────────────
 
 def _solver_report() -> dict:
-    """Never raises — reports solver import + capability status."""
+    """Never raises — reports whether the solver and an OCR backend are usable."""
     if solver is None:
-        report = {"imported": False}
-        if DEBUG:
-            report["import_error"] = SOLVER_IMPORT_ERROR
-        return report
-
-    caps = {}
-    caps_error = None
+        return {"imported": False}
     try:
-        fn = getattr(solver, "get_capabilities", None)
-        if callable(fn):
-            caps = fn()
-        else:
-            caps_error = "solver.get_capabilities() missing — deploy the updated solver.py too"
-    except Exception as exc:
-        caps_error = f"{type(exc).__name__}: {exc}"
-
-    report = {
-        "imported": True,
-        "has_get_capabilities": hasattr(solver, "get_capabilities"),
-        "has_tesseract": getattr(solver, "HAS_TESSERACT", None),
-        "has_tesserocr": getattr(solver, "HAS_TESSEROCR", None),
-        "has_rapidocr": getattr(solver, "HAS_RAPIDOCR", None),
-        "has_easyocr": getattr(solver, "HAS_EASYOCR", None),
-        "capabilities": caps,
-        "capabilities_error": caps_error,
-    }
-    if DEBUG:
-        report["file"] = getattr(solver, "__file__", None)
-    return report
+        caps = solver.get_capabilities()
+    except Exception:
+        caps = {}
+    return {"imported": True, "capabilities": caps}
 
 
 def _has_usable_ocr(caps: dict) -> bool:
@@ -513,7 +479,7 @@ async def root():
         "service": "TATKAL SAFARI API",
         "status": "ok",
         "build": APP_BUILD,
-        "endpoints": ["/health", "/ready", "/diagnostics", "/solve-captcha", "/fetch-otp"],
+        "endpoints": ["/health", "/ready", "/solve-captcha", "/fetch-otp"],
     }
 
 
@@ -521,104 +487,29 @@ async def root():
 async def ready():
     """Readiness probe: 200 only when the solver and an OCR backend are usable."""
     report = _solver_report()
-    caps = report.get("capabilities") or {}
     if not report.get("imported"):
         return JSONResponse(
             status_code=503,
             content={"status": "not_ready", "reason": "solver import failed", "build": APP_BUILD},
         )
-    if not _has_usable_ocr(caps):
-        content = {"status": "not_ready", "reason": "no usable OCR engine", "build": APP_BUILD}
-        if DEBUG:
-            content["capabilities"] = caps
-        return JSONResponse(status_code=503, content=content)
+    if not _has_usable_ocr(report.get("capabilities") or {}):
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "reason": "no usable OCR engine", "build": APP_BUILD},
+        )
     return {"status": "ready", "build": APP_BUILD}
 
 
 @app.get("/health")
 async def health():
-    """Liveness check — always 200; reports solver import + OCR binary status."""
+    """Liveness check — always 200."""
     report = _solver_report()
-    caps = report.get("capabilities") or {}
     return {
         "status": "ok",
         "build": APP_BUILD,
         "api_base_url": API_BASE_URL,
-        "solver": {
-            "imported": report.get("imported"),
-            "import_error": report.get("import_error"),
-            "capabilities_error": report.get("capabilities_error"),
-            "file": report.get("file"),
-            "tesseract": report.get("has_tesseract"),
-            "tesserocr": report.get("has_tesserocr"),
-            "easyocr": report.get("has_easyocr"),
-            "rapidocr": report.get("has_rapidocr"),
-            "tesseract_version": caps.get("tesseract_version"),
-            "tesseract_error": caps.get("tesseract_error"),
-            "tesseract_in_path": caps.get("tesseract_in_path"),
-        },
-        "capabilities": caps,
+        "solver_imported": report.get("imported"),
         "executor_workers": _EXECUTOR_WORKERS,
-    }
-
-
-def _ocr_selftest() -> dict:
-    """Runs the full OCR pipeline on a generated captcha-like image."""
-    if solver is None:
-        diagnostics = {"import_error": SOLVER_IMPORT_ERROR} if DEBUG else {}
-        return {
-            "ok": False,
-            "answer": None,
-            "errors": ["solver.py import failed"],
-            "diagnostics": diagnostics,
-        }
-    import numpy as np
-    import cv2
-
-    img = np.ones((120, 420, 3), dtype=np.uint8) * 255
-    cv2.putText(img, "7-1", (40, 90), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 0, 0), 4, cv2.LINE_AA)
-    return solver.solve_from_numpy(img)
-
-
-@app.get("/diagnostics")
-async def diagnostics():
-    """
-    Deep OCR diagnostics: engine capabilities + a live self-test image.
-    Always returns HTTP 200 with JSON so the host does not mask the real error.
-    """
-    report = _solver_report()
-    if solver is None:
-        return JSONResponse(content={
-            "build": APP_BUILD,
-            "selftest_ok": False,
-            "error": "solver.py failed to import",
-            "import_error": SOLVER_IMPORT_ERROR,
-            "solver": report,
-        })
-
-    try:
-        result = await _run_cpu(_ocr_selftest)
-    except Exception as exc:
-        logger.error("diagnostics selftest crashed: %s\n%s", exc, traceback.format_exc())
-        content = {
-            "build": APP_BUILD,
-            "selftest_ok": False,
-            "error": f"{type(exc).__name__}: {exc}",
-            "solver": report,
-        }
-        if DEBUG:
-            content["traceback"] = traceback.format_exc().splitlines()[-25:]
-        return JSONResponse(content=content)
-
-    return {
-        "build": APP_BUILD,
-        "selftest_ok": bool(result.get("ok")),
-        "selftest_expected_answer": 6,
-        "selftest_answer_correct": result.get("answer") == 6,
-        "selftest_note": "selftest_ok=false means OCR did not run at all (see capabilities.tesseract_error + selftest.diagnostics.trace). selftest_answer_correct=false means OCR ran but misread the synthetic image.",
-        "capabilities": report.get("capabilities") or {},
-        "solver": report,
-        "selftest": result,
     }
 
 
