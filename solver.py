@@ -34,7 +34,6 @@ import requests
 import numpy as np
 import cv2
 from PIL import Image
-from logger import write_log
 
 # Suppress ast.Num deprecation warning (Python 3.8+ uses ast.Constant)
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="ast")
@@ -298,10 +297,6 @@ def preprocess_image_fast(img_path: Path, save_images: bool = False) -> Tuple[Li
     Optimized for MPOnline 70x25 captcha (#imgCaptcha) to reduce background noise/borders.
     Returns: (variant_arrays, variant_names, cropped_roi)
     """
-    write_log('preprocess_image_fast', {
-        "img_path": img_path,
-        "save_images": save_images
-    })
     img = cv2.imread(str(img_path))
     if img is None:
         raise ValueError(f"Could not read image: {img_path}")
