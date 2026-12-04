@@ -181,10 +181,18 @@ async def lifespan(app: FastAPI):
             f"easyocr={getattr(solver, 'HAS_EASYOCR', None)}"
         )
 
-    try:
-        await warmup_ocr()
-    except Exception as e:
-        print(f"[server] Warmup warning (non-fatal): {e}")
+    if os.getenv("OCR_WARMUP", "0").strip().lower() in ("1", "true", "yes"):
+        try:
+            await warmup_ocr()
+        except Exception as e:
+            print(f"[server] Warmup warning (non-fatal): {e}")
+    else:
+        print("[server] OCR warmup skipped (set OCR_WARMUP=1 to enable)")
+        if solver is not None:
+            try:
+                solver.get_capabilities()
+            except Exception as e:
+                print(f"[server] Capability check warning (non-fatal): {e}")
 
     elapsed = int((time.perf_counter() - t0) * 1000)
     print(f"[server] Ready in {elapsed} ms — listening on http://{HOST}:{PORT}")

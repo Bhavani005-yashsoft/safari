@@ -444,6 +444,11 @@ def preprocess_image_fast(img_path: Path, save_images: bool = False) -> Tuple[Li
 # FAST OCR ENGINES
 # ============================================================
 _TESSERACT_CONFIG = f"--psm 7 -c tessedit_char_whitelist={MATH_CHAR_WHITELIST}"
+_TESSERACT_PARALLEL_WORKERS = 4
+try:
+    _TESSERACT_PARALLEL_WORKERS = max(1, int(os.getenv("TESSERACT_PARALLEL_WORKERS", "4")))
+except Exception:
+    pass
 
 def _trace(trace: Optional[List[str]], msg: str, level: str = "info"):
     """Log a diagnostic line and optionally append it to the response trace."""
@@ -593,7 +598,7 @@ def run_tesseract_parallel(
             tasks.append((img, name, psm))
 
     results = []
-    with ThreadPoolExecutor(max_workers=4) as executor:
+    with ThreadPoolExecutor(max_workers=_TESSERACT_PARALLEL_WORKERS) as executor:
         futures = [executor.submit(run_tesseract_variant, t) for t in tasks]
         for f in as_completed(futures):
             method, text, error = f.result()
