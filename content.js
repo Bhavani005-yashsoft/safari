@@ -35,9 +35,9 @@
     // Inside each seat_dv: seat buttons/inputs with onclick handlers like SecondVechile(...)
     // Seats to ignore: disabled, booked (red/#FF0000/rgb(255, 0, 0)), already selected (green/rgb(29, 192, 29))
     seatSelection: {
-      vehicleContainer: 'div.jeep_dv',
-      seatElement: 'div.seat_dv[name^="V"]',
-      seatButton: 'div.seat[onclick], [onclick], button, input[type="button"], a, div.seat',
+      vehicleContainer: 'div.jeep_dv, div.jeep_div, .jeep_dv, div.bus-dv, .bus-dv',
+      seatElement: 'div.seat_dv[name^="V"], div.bus-seat, .bus-seat, div.seat, .seat',
+      seatButton: 'div.bus-seat[onclick], div.seat[onclick], .bus-seat[onclick], .seat[onclick], [onclick], button, input[type="button"], a, div.bus-seat, div.seat',
       // Seat state detection via inline style/color
       bookedColor: ['rgb(255, 0, 0)', '#FF0000', '#ff0000', 'red'],
       selectedColor: ['rgb(29, 192, 29)', '#1DC01D', '#1dc01d', 'green'],
@@ -101,13 +101,13 @@
       // Name selector covers both Full Vehicle (TouristName, TouristFullName, txtTouristName)
       // and Single/Seat (VisitorName, VisitorFullName, txtVisitorName, txtVisitorNameFull) modes,
       // using case-insensitive matching and excluding Father/Husband/Guardian inputs.
-      name: 'input[id*="TouristName" i], input[name*="TouristName" i], input[id*="txtTouristName" i], input[id*="TouristFullName" i], input[name*="TouristFullName" i], input[id*="VisitorName" i], input[name*="VisitorName" i], input[id*="txtVisitorName" i], input[id*="VisitorFullName" i], input[name*="VisitorFullName" i], input[id*="txtVisitorNameFull" i], input[id*="txtName" i]:not([id*="Father" i]):not([id*="Husband" i]):not([id*="Guardian" i]), input[name*="txtName" i]:not([name*="Father" i]):not([name*="Husband" i]):not([name*="Guardian" i])',
-      gender: 'select[id*="drpGenderfuLL"], select[id*="TouristGender"], select[name*="TouristGender"], select[id*="ddlGender"], select[name*="Gender"], select[id*="Sex"], select[name*="Sex"], input[type="radio"][id*="Gender"], input[type="radio"][name*="Gender"], input[type="radio"][id*="Sex"], input[type="radio"][name*="Sex"]',
-      age: 'input[id*="TouristAge"], input[name*="TouristAge"], input[id*="txtAge"], input[name*="Age"]',
+      name: 'input[id*="TouristName" i], input[name*="TouristName" i], input[id*="txtTouristName" i], input[id*="TouristFullName" i], input[name*="TouristFullName" i], input[id*="VisitorsName" i], input[name*="VisitorsName" i], input[id*="txtVisitorsName" i], input[id*="VisitorName" i], input[name*="VisitorName" i], input[id*="txtVisitorName" i], input[id*="VisitorFullName" i], input[name*="VisitorFullName" i], input[id*="txtVisitorNameFull" i], input[id*="txtName" i]:not([id*="Father" i]):not([id*="Husband" i]):not([id*="Guardian" i]), input[name*="txtName" i]:not([name*="Father" i]):not([name*="Husband" i]):not([name*="Guardian" i])',
+      gender: 'select[id*="drpGender" i], select[id*="TouristGender" i], select[name*="TouristGender" i], select[id*="ddlGender" i], select[name*="Gender" i], select[id*="Sex" i], select[name*="Sex" i], input[type="radio"][id*="Gender" i], input[type="radio"][name*="Gender" i], input[type="radio"][id*="Sex" i], input[type="radio"][name*="Sex" i]',
+      age: 'input[id*="TouristAge" i], input[name*="TouristAge" i], input[id*="txtAge" i], input[id*="txtage" i], input[name*="Age" i], input[id*="age" i]',
       fatherHusbandName: 'input[id*="FatherHusband"], input[id*="FatherOrHusband"], input[name*="Father"], input[id*="Husband"], input[id*="txtFatherName"], input[id*="Guardian"], input[name*="Guardian"]',
-      nationality: 'select[id*="Nationality"], select[name*="Nationality"], select[id*="Country"], select[name*="Country"]',
-      idProof: 'select[id*="Proof"], select[name*="Proof"], select[id*="IDType"], select[id*="IdType"], select[name*="IDType"], select[id*="DocumentType"], select[name*="DocumentType"]',
-      idProofNo: 'input[id*="IDProofNo"], input[id*="ProofNo"], input[id*="IDNumber"], input[name*="IDProofNo"], input[name*="ProofNo"], input[id*="DocumentNo"], input[name*="DocumentNo"], input[id*="DocumentNumber"]'
+      nationality: 'select[id*="Nationality" i], select[name*="Nationality" i], select[id*="Country" i], select[name*="Country" i]',
+      idProof: 'select[id*="Proof" i], select[name*="Proof" i], select[id*="IDType" i], select[id*="IdType" i], select[name*="IDType" i], select[id*="DocumentType" i], select[name*="DocumentType" i]',
+      idProofNo: 'input[id*="IDProofNo" i], input[id*="ProofNo" i], input[id*="IDNumber" i], input[name*="IDProofNo" i], input[name*="ProofNo" i], input[id*="DocumentNo" i], input[name*="DocumentNo" i], input[id*="DocumentNumber" i]',
     },
 
     // ---- 2b. BOOKING MODE CONTAINERS ----
@@ -236,31 +236,97 @@
     },
 
     // ---- 4c. PAYMENT LOGIN FORM (mponline.gov.in/Portal/Services/CommonPayment/frmPaymentLogin.aspx) ----
-    // Live DOM: KIOSK radio, div#DivKiosk, input#userId, input#psswd, Login button inside .media-login / #DivKiosk
+    // Live DOM: KIOSK radio, div#Divkiosk (or #DivKiosk), input#userid, input#passwd (or #psswd),
+    // Login image button input#Image1 (src="/quick_links/images/button_02.png")
     paymentLogin: {
-      container: '#DivKiosk, .media-login',
+      container: '#Divkiosk, #DivKiosk, .media-login',
       kioskRadio: [
         'input[type="radio"][id*="kiosk" i]',
         'input[type="radio"][name*="kiosk" i]',
         'input[type="radio"][value*="kiosk" i]'
       ].join(', '),
       userId: [
+        '#Divkiosk input#userid',
+        '#Divkiosk input[name="userid"]',
         '#DivKiosk input#userId',
         '#DivKiosk input[name="userId"]',
+        'input#userid[name="userid"]',
         'input#userId[name="userId"]'
       ].join(', '),
       password: [
+        '#Divkiosk input#passwd',
+        '#Divkiosk input[name="passwd"]',
+        '#Divkiosk input#psswd',
+        '#Divkiosk input[name="psswd"]',
+        '#Divkiosk input[type="password"]',
+        '#DivKiosk input#passwd',
+        '#DivKiosk input[name="passwd"]',
         '#DivKiosk input#psswd',
         '#DivKiosk input[name="psswd"]',
+        '#DivKiosk input[type="password"]',
+        'input#passwd[name="passwd"]',
         'input#psswd[name="psswd"]'
       ].join(', '),
       loginButton: [
+        '#Divkiosk input#Image1',
+        '#Divkiosk input[name="Image1"]',
+        '#Divkiosk input[type="image"][src*="button_02" i]',
+        '#Divkiosk input[type="image"][onclick*="validate" i]',
+        '#Divkiosk input[type="submit"][value*="Login" i]',
+        '#Divkiosk input[type="button"][value*="Login" i]',
+        '#Divkiosk button',
+        '#DivKiosk input#Image1',
+        '#DivKiosk input[name="Image1"]',
+        '#DivKiosk input[type="image"][src*="button_02" i]',
+        '#DivKiosk input[type="image"][onclick*="validate" i]',
         '#DivKiosk input[type="submit"][value*="Login" i]',
         '#DivKiosk input[type="button"][value*="Login" i]',
         '#DivKiosk button',
+        '.media-login input#Image1',
+        '.media-login input[type="image"][src*="button_02" i]',
         '.media-login input[type="submit"][value*="Login" i]',
         '.media-login input[type="button"][value*="Login" i]',
-        '.media-login button'
+        '.media-login button',
+        'form#form1 input#Image1[type="image"]',
+        'input#Image1[type="image"][name="Image1"]'
+      ].join(', ')
+    },
+
+    // ---- 4d. PAYMENT METHOD SELECTION (ConfirmPaymentMethod.aspx) ----
+    // Live DOM: table#rdKioskPaymentMethod, radio#rdKioskPaymentMethod_0 (name="rdKioskPaymentMethod",
+    // value="CSH", "Pay using MPOnline Kiosk"), submit button input#cmdMethod[name="cmdMethod"][value="Proceed to Payment"]
+    paymentMethod: {
+      container: '#rdKioskPaymentMethod, #rdkioskpaymentmethod, table.radiotable',
+      kioskPayRadio: [
+        'input#rdKioskPaymentMethod_0',
+        'input[name="rdKioskPaymentMethod"][value="CSH"]',
+        'input[name="rdKioskPaymentMethod"][value="CGM"]',
+        'input#rdkioskpaymentmethod_0',
+        'input[name="rdkioskpaymentmethod"][value="CSH"]',
+        'input[name="rdkioskpaymentmethod"][value="CGM"]',
+        'input[type="radio"][name*="kioskpaymentmethod" i][value="CSH" i]',
+        'input[type="radio"][name*="kioskpaymentmethod" i][value="CGM" i]'
+      ].join(', '),
+      proceedButton: [
+        'input#cmdMethod',
+        'input[name="cmdMethod"]',
+        'input#cmdmethod',
+        'input[name="cmdmethod"]',
+        'input[type="submit"][value*="Proceed to Payment" i]',
+        'input.confirm-pay-button[type="submit"]'
+      ].join(', ')
+    },
+
+    // ---- 4e. CONFIRM PAYMENT PAGE (ConfirmPayment.aspx / Server.Transfer on ConfirmPaymentMethod.aspx) ----
+    // Live DOM: form#frmConfirmPayment, input#passwd[name="passwd"] (Re-enter Password)
+    // Confirm Payment button MUST remain manual (never auto-clicked).
+    confirmPayment: {
+      form: 'form#frmConfirmPayment, form[name="frmConfirmPayment"]',
+      password: [
+        'form#frmConfirmPayment input#passwd',
+        'form#frmConfirmPayment input[name="passwd"]',
+        'input#passwd[name="passwd"][type="password"]',
+        'input#passwd[type="password"]'
       ].join(', ')
     },
 
@@ -674,6 +740,43 @@
     }
 
     return false;
+  }
+
+  /**
+   * Injects the external (web-accessible) seat selection helper. CSP blocks
+   * inline scripts and eval, so the helper is loaded from the extension origin
+   * (allowed by script-src) and selects seats by calling the page's debugger-free
+   * addRemoveVisitors directly, avoiding the debugger statement in Busds1.
+   */
+  let seatSelectScriptInjected = false;
+  let seatSelectScriptInjecting = null;
+  function injectSeatSelectScript() {
+    if (seatSelectScriptInjecting) return seatSelectScriptInjecting;
+    if (seatSelectScriptInjected) return Promise.resolve();
+    seatSelectScriptInjecting = new Promise((resolve) => {
+      try {
+        const script = document.createElement('script');
+        script.src = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL)
+          ? chrome.runtime.getURL('seat_select.js')
+          : 'seat_select.js';
+        script.async = false;
+        script.onload = () => {
+          seatSelectScriptInjected = true;
+          log('[SeatSelection] Injected external seat_select.js');
+          resolve();
+        };
+        script.onerror = () => {
+          log('[SeatSelection] Failed to load seat_select.js');
+          resolve();
+        };
+        (document.head || document.documentElement).appendChild(script);
+        setTimeout(() => { seatSelectScriptInjected = true; resolve(); }, 1000);
+      } catch (e) {
+        log('injectSeatSelectScript error:', e);
+        resolve();
+      }
+    });
+    return seatSelectScriptInjecting;
   }
 
   // Debounced version of closeAttentionModal for MutationObserver
@@ -1699,7 +1802,7 @@
         }
       }
 
-      // Add login form selectors so our favicon badge also shows on MPOnline Login fields
+      // Add login & payment form selectors so our favicon badge also shows on MPOnline Login/Payment fields
       if (SELECTORS.loginForm && typeof SELECTORS.loginForm === 'object') {
         if (typeof SELECTORS.loginForm.userId === 'string') {
           fillableSelectors.push(SELECTORS.loginForm.userId);
@@ -1707,6 +1810,17 @@
         if (typeof SELECTORS.loginForm.password === 'string') {
           fillableSelectors.push(SELECTORS.loginForm.password);
         }
+      }
+      if (SELECTORS.paymentLogin) {
+        if (typeof SELECTORS.paymentLogin.userId === 'string') {
+          fillableSelectors.push(SELECTORS.paymentLogin.userId);
+        }
+        if (typeof SELECTORS.paymentLogin.password === 'string') {
+          fillableSelectors.push(SELECTORS.paymentLogin.password);
+        }
+      }
+      if (SELECTORS.confirmPayment && typeof SELECTORS.confirmPayment.password === 'string') {
+        fillableSelectors.push(SELECTORS.confirmPayment.password);
       }
 
       // Add tourist row field selectors
@@ -1722,7 +1836,7 @@
 
       const combinedSelector = fillableSelectors.join(', ');
 
-      // Allow badges on Entry Gate and Login form fields; skip tourist table cells
+      // Allow badges on Entry Gate and Login/Payment form fields; skip tourist table cells
       // (#VisitorTable / #VisitorTableFull) so table layout and portal JS stay untouched.
       const isAllowedElement = (el) => {
         if (el.closest('#VisitorTable, #VisitorTableFull')) return false;
@@ -1730,6 +1844,9 @@
           if (el.matches(SELECTORS.entryGate)) return true;
           if (SELECTORS.loginForm?.userId && el.matches(SELECTORS.loginForm.userId)) return true;
           if (SELECTORS.loginForm?.password && el.matches(SELECTORS.loginForm.password)) return true;
+          if (SELECTORS.paymentLogin?.userId && el.matches(SELECTORS.paymentLogin.userId)) return true;
+          if (SELECTORS.paymentLogin?.password && el.matches(SELECTORS.paymentLogin.password)) return true;
+          if (SELECTORS.confirmPayment?.password && el.matches(SELECTORS.confirmPayment.password)) return true;
         } catch (e) {
           // invalid selector - ignore
         }
@@ -2822,19 +2939,37 @@
     // Live DOM: div.jeep_dv[name="V2"] > div.seat_dv[name="V2"] > div.seat[onclick]#MySecondDiv1..6
     let rawElements = Array.from(
       document.querySelectorAll(
-        'div.seat_dv[name^="V"] div.seat[onclick], div.jeep_dv div.seat[onclick], div.seat_dv[name^="V"] div.seat, div.jeep_dv div.seat'
+        'div.jeep_dv .bus-seat, div.jeep_dv .seat, div.jeep_dv [onclick], div.bus-dv .bus-seat, div.bus-dv .seat, div.bus-dv [onclick], .jeep_dv .bus-seat, .jeep_dv .seat, .jeep_dv [onclick]'
       )
     );
     if (rawElements.length === 0) {
       rawElements = Array.from(
-        document.querySelectorAll('div.seat_dv[name^="V"] [onclick], div.jeep_dv [onclick]')
+        document.querySelectorAll('div.seat_dv[name^="V"] [onclick], div.jeep_dv [onclick], .bus-seat[onclick], [onclick*="Busds"], [onclick*="Vechile"], [onclick*="Vehicle"]')
       );
     }
+
+    const isSeatLike = (el) => {
+      if (!el || !el.tagName) return false;
+      const tag = el.tagName.toLowerCase();
+      if (tag !== 'div' && tag !== 'span' && tag !== 'a' && tag !== 'button' && tag !== 'input' && tag !== 'td') return false;
+      const cls = (el.className || '').toString().toLowerCase();
+      if (/jeep_dv|bus_seat_container|bus-seat-container|\btop\b|\bbottom\b|\blast\b/.test(cls)) return false;
+      if (el.id && /container|wrapper/i.test(el.id)) return false;
+      const onclick = el.getAttribute('onclick') || '';
+      const hasSeatClass = /bus-seat|\bseat\b/.test(cls);
+      const hasOnclickSeat = /Busds|Vechile|Vehicle|seat/i.test(onclick);
+      // Accept if it has a seat class OR an onclick that looks like a seat handler
+      if (!hasSeatClass && !hasOnclickSeat) return false;
+      // Exclude elements that contain other seat-like children with onclick (containers)
+      if (el.querySelector('.bus-seat[onclick], .seat[onclick], [onclick*="Busds"]')) return false;
+      return true;
+    };
 
     const seenSeats = new Set();
     const seatElements = [];
     for (const el of rawElements) {
       if (seenSeats.has(el)) continue;
+      if (!isSeatLike(el)) continue;
       seenSeats.add(el);
       seatElements.push(el);
     }
@@ -2926,8 +3061,7 @@
     const seatsByVehicle = getAvailableSeatsByVehicle();
 
     if (seatsByVehicle.size === 0) {
-      log('[SeatSelection] No available seats found across all vehicles');
-      return existingCount;
+      log('[SeatSelection] No available seats found via DOM scan; deferring to external helper');
     }
 
     let totalAvailable = 0;
@@ -2978,39 +3112,37 @@
       selectedSeats = selectedSeats.slice(0, neededCount);
     }
 
-    log(`[SeatSelection] Clicking ${selectedSeats.length} seat(s) (existing: ${existingCount}, target total: ${targetCount})`);
+        log(`[SeatSelection] Selecting ${neededCount} seat(s) via helper (existing: ${existingCount}, target total: ${targetCount})`);
 
-    // Click each seat and wait for its visitor row to render before the next click
-    let clickedCount = 0;
-    for (let i = 0; i < selectedSeats.length; i++) {
-      const seatEl = selectedSeats[i];
-      try {
-        const clickable = seatEl.matches(SELECTORS.seatSelection.seatButton)
-          ? seatEl
-          : (seatEl.querySelector(SELECTORS.seatSelection.seatButton) || seatEl);
+    // Ensure the external (CSP-safe) helper is loaded into the page
+    await injectSeatSelectScript();
 
-        log(`[SeatSelection] Clicking seat ${i + 1}/${selectedSeats.length}:`, clickable);
-        log(`[SeatSelection] Seat onclick:`, clickable.getAttribute('onclick'));
+    // Dispatch the selection request to the page-world helper
+    let selectedCount = 0;
+    const donePromise = new Promise((resolve) => {
+      const handler = (ev) => {
+        document.removeEventListener('tatkal-seats-done', handler);
+        try { selectedCount = (ev.detail && ev.detail.selected) ? parseInt(ev.detail.selected, 10) : 0; } catch (err) {}
+        resolve(selectedCount);
+      };
+      document.addEventListener('tatkal-seats-done', handler);
+      // Timeout fallback
+      setTimeout(() => {
+        document.removeEventListener('tatkal-seats-done', handler);
+        resolve(selectedCount);
+      }, 5000);
+    });
 
-        try {
-          HTMLElement.prototype.click.call(clickable);
-        } catch (_) {
-          clickable.click();
-        }
+    document.dispatchEvent(new CustomEvent('tatkal-select-seats', { detail: { count: neededCount } }));
+    await donePromise;
 
-        clickedCount++;
-        const expectedAfterClick = existingCount + clickedCount;
-        await waitForVisitorTableRows(expectedAfterClick, 1500);
-      } catch (e) {
-        log(`[SeatSelection] Error clicking seat ${i + 1}:`, e);
-      }
-    }
+    log(`[SeatSelection] Helper selected ${selectedCount} seat(s)`);
 
-    // Final wait to ensure all clicked seats have rendered their rows
-    const finalRows = await waitForVisitorTableRows(existingCount + clickedCount, 5000);
-    log(`[SeatSelection] Clicked ${clickedCount} seat(s); table now has ${finalRows} row(s)`);
+    // Final wait to ensure all selected seats have rendered their rows
+    const finalRows = await waitForVisitorTableRows(existingCount + selectedCount, 5000);
+    log(`[SeatSelection] Table now has ${finalRows} row(s)`);
     if (finalRows < targetCount) {
-      log(`[SeatSelection] WARNING: Profile has ${targetCount} tourist(s), but only ${finalRows} row(s) rendered in ${activeContainerSelector}. Portal may limit seats or a seat click was rejected.`);
+      log(`[SeatSelection] WARNING: Profile has ${targetCount} tourist(s), but only ${finalRows} row(s) rendered. Portal may limit seats or a seat was rejected.`);
     }
     return finalRows;
   }
@@ -4434,6 +4566,27 @@ function fillVisitorRowByColumns(row, tourist) {
       return 'payment_login';
     }
 
+    // Check for Select Payment Method page (ConfirmPaymentMethod.aspx) vs Confirm Payment page.
+    // Note: BOTH pages share form#frmConfirmPayment, so distinguish by visible #passwd vs
+    // #rdKioskPaymentMethod / #cmdMethod.
+    const payMethodContainer = document.querySelector(SELECTORS.paymentMethod.container);
+    const payMethodBtn = document.querySelector(SELECTORS.paymentMethod.proceedButton);
+    const confirmPaymentPassEl = document.querySelector(SELECTORS.confirmPayment.password);
+
+    if (confirmPaymentPassEl && isElementVisible(confirmPaymentPassEl)) {
+      log('[ModeDetection] Detected CONFIRM PAYMENT page (ConfirmPayment.aspx)');
+      return 'confirm_payment';
+    }
+
+    if (
+      (payMethodContainer && isElementVisible(payMethodContainer)) ||
+      (payMethodBtn && isElementVisible(payMethodBtn)) ||
+      (/confirmpaymentmethod\.aspx/i.test(href) && (payMethodContainer || payMethodBtn))
+    ) {
+      log('[ModeDetection] Detected PAYMENT METHOD page (ConfirmPaymentMethod.aspx)');
+      return 'payment_method';
+    }
+
     // Check for Forest Kiosk Login page (KioskLogin.aspx)
     const kioskUserEl = document.querySelector(SELECTORS.kioskLogin.userId);
     const kioskPassEl = document.querySelector(SELECTORS.kioskLogin.password);
@@ -4753,7 +4906,7 @@ function fillVisitorRowByColumns(row, tourist) {
     return false;
   }
 
-  async function getGmailSetup() {
+  async function getMailSetup() {
     try {
       if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return null;
       const res = await chrome.storage.local.get('ysfillxGmailSetup');
@@ -4764,16 +4917,16 @@ function fillVisitorRowByColumns(row, tourist) {
       if (secure && secure.isEncryptedBlob && secure.isEncryptedBlob(raw)) {
         const data = await secure.decryptJson(raw);
         if (data && data.email && data.password) {
-          return { gmailUser: String(data.email), gmailAppPassword: String(data.password) };
+          return { provider: String(data.provider || 'gmail'), gmailUser: String(data.email), gmailAppPassword: String(data.password) };
         }
         return null;
       }
 
       if (raw.gmailUser && raw.gmailAppPassword) {
-        return { gmailUser: raw.gmailUser, gmailAppPassword: raw.gmailAppPassword };
+        return { provider: 'gmail', gmailUser: raw.gmailUser, gmailAppPassword: raw.gmailAppPassword };
       }
     } catch (err) {
-      log('[GmailOTP] Failed to read Gmail setup:', err);
+      log('[GmailOTP] Failed to read Mail setup:', err);
     }
     return null;
   }
@@ -4866,7 +5019,7 @@ function fillVisitorRowByColumns(row, tourist) {
     // otpCode will hold the validated 6-digit string extracted from the API response
     let otpCode = '';
 
-    const gmailSetup = await getGmailSetup();
+    const mailSetup = await getMailSetup();
     const otpEndpoint = await getApiEndpoint('/fetch-otp');
 
     try {
@@ -4877,8 +5030,8 @@ function fillVisitorRowByColumns(row, tourist) {
         body: JSON.stringify({
           since_timestamp: sinceTimestamp,
           skew_buffer_seconds: skewBufferSeconds,
-          ...(gmailSetup
-            ? { gmail_user: gmailSetup.gmailUser, gmail_app_password: gmailSetup.gmailAppPassword }
+          ...(mailSetup
+            ? { mail_provider: mailSetup.provider, gmail_user: mailSetup.gmailUser, gmail_app_password: mailSetup.gmailAppPassword }
             : {})
         }),
         signal: controller.signal
@@ -5487,7 +5640,7 @@ function fillVisitorRowByColumns(row, tourist) {
   function canAutoSubmitLogin(cooldownKey, errorSelectors) {
     try {
       const lastTs = parseInt(sessionStorage.getItem(cooldownKey) || '0', 10);
-      if (lastTs && Date.now() - lastTs < 6000) {
+      if (lastTs && Date.now() - lastTs < 3000) {
         log(`[AutoLogin] Skipping auto-submit (cooldown active for ${cooldownKey})`);
         return false;
       }
@@ -5507,6 +5660,66 @@ function fillVisitorRowByColumns(row, tourist) {
         }
       }
     }
+
+    return true;
+  }
+
+  /**
+   * Reliably clicks a submit / image submit control (dispatches pointer/mouse events with
+   * coordinates, triggers native .click(), and falls back to form.requestSubmit if needed).
+   * @param {HTMLElement} btn
+   * @param {string} label
+   * @param {() => boolean} [canFallbackSubmit]
+   */
+  async function clickSubmitControl(btn, label, canFallbackSubmit) {
+    if (!btn || btn.disabled) return false;
+
+    try {
+      btn.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    } catch (_) {
+      // ignore
+    }
+
+    const rect = btn.getBoundingClientRect();
+    const cx = Math.round(rect.left + Math.max(1, rect.width / 2));
+    const cy = Math.round(rect.top + Math.max(1, rect.height / 2));
+    const mouseOpts = {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      clientX: cx,
+      clientY: cy,
+      button: 0
+    };
+
+    for (const evtName of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+      try {
+        btn.dispatchEvent(new MouseEvent(evtName, mouseOpts));
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    try {
+      HTMLElement.prototype.click.call(btn);
+    } catch (_) {
+      btn.click();
+    }
+
+    // If an <input type="image"> / submit button click did not start navigation, fall back to requestSubmit
+    setTimeout(() => {
+      try {
+        if (!document.body || !document.body.contains(btn) || btn.disabled) return;
+        if (typeof canFallbackSubmit === 'function' && !canFallbackSubmit()) return;
+        const form = btn.form || btn.closest('form');
+        if (form && typeof form.requestSubmit === 'function') {
+          log(`[${label}] Click did not navigate yet — calling form.requestSubmit fallback`);
+          form.requestSubmit(btn);
+        }
+      } catch (e) {
+        log(`[${label}] requestSubmit fallback error:`, e);
+      }
+    }, 450);
 
     return true;
   }
@@ -5532,28 +5745,33 @@ function fillVisitorRowByColumns(row, tourist) {
       return { loginFields: 0, submitted: false };
     }
 
-    if (!profile.loginEmail || !profile.loginPassword) {
-      log(`[${label}] Missing saved Kiosk ID or Password`);
-      return { loginFields: 0, submitted: false };
-    }
-
     let loginFields = 0;
     const userEl = document.querySelector(userSelector);
-    if (userEl) {
-      if (await robustSetInputValue(userEl, profile.loginEmail, `${label} Kiosk ID`)) {
-        loginFields++;
-      }
-    } else {
-      log(`[${label}] Kiosk ID input not found (${userSelector})`);
-    }
-
     const passEl = document.querySelector(passSelector);
-    if (passEl) {
-      if (await robustSetInputValue(passEl, profile.loginPassword, `${label} Password`)) {
-        loginFields++;
+
+    if (profile.loginEmail && profile.loginPassword) {
+      if (userEl) {
+        if (await robustSetInputValue(userEl, profile.loginEmail, `${label} Kiosk ID`)) {
+          loginFields++;
+        }
+      } else {
+        log(`[${label}] Kiosk ID input not found (${userSelector})`);
       }
+
+      if (passEl) {
+        if (await robustSetInputValue(passEl, profile.loginPassword, `${label} Password`)) {
+          loginFields++;
+        }
+      } else {
+        log(`[${label}] Password input not found (${passSelector})`);
+      }
+    } else if (userEl && passEl && userEl.value && userEl.value.trim() && passEl.value) {
+      // Allow auto-submit when browser autofill or user already populated both fields
+      log(`[${label}] Using pre-filled credentials in DOM`);
+      loginFields = 2;
     } else {
-      log(`[${label}] Password input not found (${passSelector})`);
+      log(`[${label}] Missing saved Kiosk ID or Password`);
+      return { loginFields: 0, submitted: false };
     }
 
     let submitted = false;
@@ -5567,12 +5785,11 @@ function fillVisitorRowByColumns(row, tourist) {
         }
         await sleep(200);
         log(`[${label}] Auto-clicking submit button:`, submitBtn.id || submitBtn.name || submitBtn.value);
-        try {
-          HTMLElement.prototype.click.call(submitBtn);
-        } catch (_) {
-          submitBtn.click();
-        }
-        submitted = true;
+        submitted = await clickSubmitControl(
+          submitBtn,
+          label,
+          () => !!(userEl && userEl.value.trim() && passEl && passEl.value)
+        );
       } else {
         log(`[${label}] Submit button not found or disabled`);
       }
@@ -5633,12 +5850,23 @@ function fillVisitorRowByColumns(row, tourist) {
 
   /**
    * Finds the Login button inside the Payment Login panel (ignoring Reset and top header Login).
+   * Handles both <input type="image" id="Image1"> and standard submit/button controls.
    * @returns {HTMLElement|null}
    */
   function findPaymentLoginButton() {
     const candidates = Array.from(document.querySelectorAll(SELECTORS.paymentLogin.loginButton));
     return candidates.find((el) => {
       if (!isElementVisible(el)) return false;
+      if (el.tagName === 'INPUT' && (el.type || '').toLowerCase() === 'image') {
+        const src = el.getAttribute('src') || '';
+        const onclick = el.getAttribute('onclick') || '';
+        return (
+          /^image1$/i.test(el.id || '') ||
+          /^image1$/i.test(el.name || '') ||
+          /button_02/i.test(src) ||
+          /validate/i.test(onclick)
+        );
+      }
       const txt = (el.value || el.textContent || '').replace(/\s+/g, ' ').trim();
       return /^login$/i.test(txt) || /submit/i.test(txt);
     }) || null;
@@ -5672,7 +5900,7 @@ function fillVisitorRowByColumns(row, tourist) {
         log('[PaymentLogin] KIOSK radio already selected');
       }
     } else {
-      log('[PaymentLogin] KIOSK radio not found; checking #DivKiosk directly');
+      log('[PaymentLogin] KIOSK radio not found; checking #Divkiosk directly');
     }
 
     return fillAndAutoSubmitKioskCredentials({
@@ -5682,8 +5910,127 @@ function fillVisitorRowByColumns(row, tourist) {
       passSelector: SELECTORS.paymentLogin.password,
       findSubmitBtn: findPaymentLoginButton,
       cooldownKey: 'ysfillxPaymentLoginSubmittedAt',
-      errorSelectors: ['.media-login .error', '#diverror', '.error', '[id*="lblError" i]', '[id*="lblMsg" i]', '#DivKiosk span[style*="red" i]']
+      errorSelectors: ['.media-login .error', '#diverror', '.error', '[id*="lblError" i]', '[id*="lblMsg" i]', '#Divkiosk span[style*="red" i]', '#DivKiosk span[style*="red" i]']
     });
+  }
+
+  /**
+   * Finds the "Pay using MPOnline Kiosk" radio button on ConfirmPaymentMethod.aspx.
+   * @returns {HTMLInputElement|null}
+   */
+  function findKioskPaymentMethodRadio() {
+    const direct = document.querySelector(SELECTORS.paymentMethod.kioskPayRadio);
+    if (direct && isElementVisible(direct)) return direct;
+
+    const scope = document.querySelector(SELECTORS.paymentMethod.container) || document;
+    const labels = Array.from(scope.querySelectorAll('label'));
+    for (const lbl of labels) {
+      if (!/pay\s+using\s+mponline\s+kiosk/i.test(lbl.textContent || '')) continue;
+      if (lbl.htmlFor) {
+        const target = document.getElementById(lbl.htmlFor);
+        if (target && target.type === 'radio') return target;
+      }
+      const nested = lbl.querySelector('input[type="radio"]');
+      if (nested) return nested;
+    }
+
+    return direct || null;
+  }
+
+  /**
+   * Auto-selects "Pay using MPOnline Kiosk" and clicks "Proceed to Payment" on ConfirmPaymentMethod.aspx.
+   * @returns {Promise<{selected: number, submitted: boolean}>}
+   */
+  async function fillPaymentMethodForm() {
+    log('=== Filling PAYMENT METHOD FORM ===');
+    let radio = findKioskPaymentMethodRadio();
+    if (!radio) {
+      await waitForElement(SELECTORS.paymentMethod.kioskPayRadio, document, 1500);
+      radio = findKioskPaymentMethodRadio();
+    }
+    if (!radio) {
+      log('[PaymentMethod] Kiosk payment radio not found');
+      return { selected: 0, submitted: false };
+    }
+
+    if (!radio.checked) {
+      log('[PaymentMethod] Selecting "Pay using MPOnline Kiosk" radio:', radio.id || radio.value);
+      try {
+        HTMLElement.prototype.click.call(radio);
+      } catch (_) {
+        radio.click();
+      }
+      if (!radio.checked && radio.id) {
+        try {
+          const lbl = document.querySelector(`label[for="${CSS.escape(radio.id)}"]`);
+          if (lbl) lbl.click();
+        } catch (_) {
+          // ignore
+        }
+      }
+      radio.checked = true;
+      radio.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+      radio.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+    } else {
+      log('[PaymentMethod] "Pay using MPOnline Kiosk" radio already selected');
+    }
+
+    const selected = radio.checked ? 1 : 0;
+    if (selected) highlightField(radio);
+
+    let submitted = false;
+    const proceedBtn = document.querySelector(SELECTORS.paymentMethod.proceedButton);
+    if (
+      selected &&
+      proceedBtn &&
+      isElementVisible(proceedBtn) &&
+      !proceedBtn.disabled &&
+      canAutoSubmitLogin('ysfillxPaymentMethodSubmittedAt', ['#diverror', '.error', '[id*="lblError" i]', '[id*="lblMsg" i]'])
+    ) {
+      try {
+        sessionStorage.setItem('ysfillxPaymentMethodSubmittedAt', String(Date.now()));
+      } catch (_) {
+        // ignore
+      }
+      await sleep(200);
+      log('[PaymentMethod] Auto-clicking Proceed to Payment button:', proceedBtn.id || proceedBtn.name || proceedBtn.value);
+      submitted = await clickSubmitControl(proceedBtn, 'PaymentMethod', () => !!radio.checked);
+    } else if (!proceedBtn) {
+      log('[PaymentMethod] Proceed to Payment button not found');
+    } else {
+      log('[PaymentMethod] Proceed to Payment button not clicked (selected=' + selected + ', disabled=' + proceedBtn.disabled + ')');
+    }
+
+    return { selected, submitted };
+  }
+
+  /**
+   * Auto-fills the Re-enter Password field (#passwd) on ConfirmPayment.aspx.
+   * NEVER auto-clicks the Confirm Payment button — leaves it for manual user click.
+   * @param {Object} profile
+   * @returns {Promise<{filled: number}>}
+   */
+  async function fillConfirmPaymentForm(profile) {
+    log('=== Filling CONFIRM PAYMENT FORM ===');
+    if (profile.autofillLogin === false) {
+      log('[ConfirmPayment] Auto-fill login is disabled');
+      return { filled: 0 };
+    }
+
+    if (!profile.loginPassword) {
+      log('[ConfirmPayment] Missing saved Kiosk Password');
+      return { filled: 0 };
+    }
+
+    const passEl = document.querySelector(SELECTORS.confirmPayment.password);
+    if (!passEl) {
+      log('[ConfirmPayment] Password input (#passwd) not found');
+      return { filled: 0 };
+    }
+
+    const ok = await robustSetInputValue(passEl, profile.loginPassword, 'ConfirmPayment Password');
+    log('[ConfirmPayment] Password filled; leaving Confirm Payment button for manual click.');
+    return { filled: ok ? 1 : 0 };
   }
 
   // ============================================
@@ -5802,18 +6149,22 @@ function fillVisitorRowByColumns(row, tourist) {
       // Load active profile
       await loadActiveProfile();
 
-      if (!activeProfile || Object.keys(activeProfile).length === 0) {
+      // Detect page mode (login vs booking vs payment)
+      const pageMode = detectPageMode();
+      counts.mode = pageMode;
+      log(`[AutoFill] Page mode detected: ${pageMode}`);
+
+      if (
+        pageMode !== 'payment_method' &&
+        pageMode !== 'payment_login' &&
+        (!activeProfile || Object.keys(activeProfile).length === 0)
+      ) {
         log('No profile data available');
         showNotification('No saved profile data. Please save data first via dashboard.', 'warning');
         return { success: false, filled: 0 };
       }
 
-      log('Active profile keys:', Object.keys(activeProfile));
-
-      // Detect page mode (login vs booking)
-      const pageMode = detectPageMode();
-      counts.mode = pageMode;
-      log(`[AutoFill] Page mode detected: ${pageMode}`);
+      log('Active profile keys:', Object.keys(activeProfile || {}));
 
       if (pageMode === 'search') {
         log('[AutoFill] Search page detected — leaving Permit Type and Date for manual selection');
@@ -5838,6 +6189,30 @@ function fillVisitorRowByColumns(row, tourist) {
             counts.captcha = payRes.submitted ? 1 : 0;
           } catch (e) {
             log('[PaymentLogin] Error during fill:', e);
+            counts.loginFields = 0;
+            counts.captcha = 0;
+          }
+        }
+      } else if (pageMode === 'payment_method') {
+        if (!isResume) {
+          try {
+            const pmRes = await fillPaymentMethodForm();
+            counts.loginFields = pmRes.selected;
+            counts.captcha = pmRes.submitted ? 1 : 0;
+          } catch (e) {
+            log('[PaymentMethod] Error during fill:', e);
+            counts.loginFields = 0;
+            counts.captcha = 0;
+          }
+        }
+      } else if (pageMode === 'confirm_payment') {
+        if (!isResume) {
+          try {
+            const cpRes = await fillConfirmPaymentForm(activeProfile);
+            counts.loginFields = cpRes.filled;
+            counts.captcha = 0;
+          } catch (e) {
+            log('[ConfirmPayment] Error during fill:', e);
             counts.loginFields = 0;
             counts.captcha = 0;
           }
@@ -5879,6 +6254,8 @@ function fillVisitorRowByColumns(row, tourist) {
       } else if (pageMode === 'booking') {
         // Dismiss any Attention/overlay popup (e.g., #AddOnInitialAlert) before interacting
         closeAttentionModal();
+        // Inject the external seat selection helper (CSP-safe)
+        await injectSeatSelectScript();
 
         // BOOKING MODE: Entry Gate → Seat Selection (Single Seat) → Declaration → Tourist Rows → Captcha
         // Entry Gate runs before Seat Selection so an ASP.NET postback cannot wipe client-side seat rows,
@@ -6031,6 +6408,7 @@ function fillVisitorRowByColumns(row, tourist) {
         log(`═══ Success: ${counts.total} field(s) filled ═══`, counts);
 
         let notificationMsg = '';
+        let notificationType = counts.captcha ? 'success' : 'warning';
         if (counts.mode === 'kiosk_login') {
           notificationMsg = counts.captcha
             ? `Kiosk Login: filled ${counts.loginFields} field(s) & submitting...`
@@ -6039,6 +6417,13 @@ function fillVisitorRowByColumns(row, tourist) {
           notificationMsg = counts.captcha
             ? `Payment Login (KIOSK): filled ${counts.loginFields} field(s) & logging in...`
             : `Payment Login (KIOSK): filled ${counts.loginFields} field(s)`;
+        } else if (counts.mode === 'payment_method') {
+          notificationMsg = counts.captcha
+            ? 'Payment Method: MPOnline Kiosk selected & proceeding...'
+            : 'Payment Method: MPOnline Kiosk selected';
+        } else if (counts.mode === 'confirm_payment') {
+          notificationMsg = 'Confirm Payment: Password filled. Click "Confirm Payment" manually.';
+          notificationType = 'success';
         } else if (counts.mode === 'login') {
           if (counts.captcha) {
             notificationMsg = `Login form: filled ${counts.loginFields} field(s), Captcha auto-solved`;
@@ -6054,7 +6439,7 @@ function fillVisitorRowByColumns(row, tourist) {
             `Declaration: ${counts.declarationCheckbox}, Tourists: ${counts.tourists}, VisitorTable: ${counts.visitorTableRows}, Captcha: ${counts.captcha}`;
         }
 
-        showNotification(notificationMsg, counts.captcha ? 'success' : 'warning');
+        showNotification(notificationMsg, notificationType);
       } else {
         log('═══ No matching fields found ═══');
         // In otp_verification and search modes, do not show a misleading "no fields found" error.
@@ -6801,11 +7186,20 @@ function fillVisitorRowByColumns(row, tourist) {
       const isAuthed = initGate.active === true;
       const hasProfileData = activeProfile && Object.keys(activeProfile).length > 0;
       const tryStartPageAutofill = (attempt = 0) => {
-        if (!isAutomationActive || !isAuthed || !hasProfileData) return;
+        if (!isAutomationActive || !isAuthed) return;
         const mode = detectPageMode();
-        if (mode === 'kiosk_login' || mode === 'payment_login') {
+        if (mode === 'payment_method' || mode === 'payment_login') {
+          if (mode === 'payment_login' && activeProfile && activeProfile.autofillLogin === false) return;
+          log(`${mode} page detected – starting automatic ${mode}...`);
+          handleAutoFill().catch((error) => {
+            log(`Automatic ${mode} failed:`, error);
+          });
+          return;
+        }
+        if (!hasProfileData) return;
+        if (mode === 'kiosk_login' || mode === 'confirm_payment') {
           if (activeProfile.autofillLogin === false) return;
-          log(`${mode} page detected – starting automatic Kiosk login...`);
+          log(`${mode} page detected – starting automatic ${mode}...`);
           handleAutoFill().catch((error) => {
             log(`Automatic ${mode} failed:`, error);
           });
@@ -6823,13 +7217,17 @@ function fillVisitorRowByColumns(row, tourist) {
         }
       };
 
-      if (isAuthed && hasProfileData) {
+      if (isAuthed) {
         const initialMode = detectPageMode();
         if (
-          initialMode === 'booking' ||
-          initialMode === 'unknown' ||
-          initialMode === 'kiosk_login' ||
-          initialMode === 'payment_login'
+          initialMode === 'payment_method' ||
+          initialMode === 'payment_login' ||
+          (hasProfileData && (
+            initialMode === 'booking' ||
+            initialMode === 'unknown' ||
+            initialMode === 'kiosk_login' ||
+            initialMode === 'confirm_payment'
+          ))
         ) {
           setTimeout(() => tryStartPageAutofill(0), 350);
         }

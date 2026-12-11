@@ -560,11 +560,26 @@ async def solve_captcha(payload: SolveCaptchaRequest):
 OTP_SKEW_BUFFER_SECONDS = int(os.getenv("OTP_SKEW_BUFFER_SECONDS", "5"))
 
 
+def _resolve_imap_host_port(mail_provider: Optional[str], resolved_user: str):
+    """Return (host, port) based on provider or email domain."""
+    provider = (mail_provider or "").strip().lower()
+    if not provider:
+        u = (resolved_user or "").lower()
+        if u.endswith("@yahoo.com") or u.endswith("@ymail.com") or u.endswith("@rocketmail.com"):
+            provider = "yahoo"
+        else:
+            provider = "gmail"
+    if provider == "yahoo":
+        return "imap.mail.yahoo.com", 993
+    return IMAP_HOST, IMAP_PORT
+
+
 def _fetch_otp_from_gmail(
     since_timestamp: Optional[int] = None,
     skew_buffer_seconds: Optional[int] = None,
     gmail_user: Optional[str] = None,
     gmail_app_password: Optional[str] = None,
+    mail_provider: Optional[str] = None,
 ) -> dict:
     """
     Connect to Gmail via IMAP, search for recent emails from OTP_SENDER
@@ -597,10 +612,12 @@ def _fetch_otp_from_gmail(
     elif since_timestamp:
         effective_since_ts = since_timestamp - OTP_SKEW_BUFFER_SECONDS
 
+    imap_host, imap_port = _resolve_imap_host_port(mail_provider, resolved_user)
+
     mail = None
     try:
         # A timeout is essential: without it a stalled IMAP server hangs the call.
-        mail = imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT, timeout=IMAP_TIMEOUT_SECONDS)
+        mail = imaplib.IMAP4_SSL(imap_host, imap_port, timeout=IMAP_TIMEOUT_SECONDS)
         mail.login(resolved_user, resolved_password)
         mail.select("INBOX")
 
@@ -694,6 +711,7 @@ async def _poll_for_otp(
     skew_buffer_seconds: Optional[int] = None,
     gmail_user: Optional[str] = None,
     gmail_app_password: Optional[str] = None,
+    mail_provider: Optional[str] = None,
 ) -> dict:
     """
     Poll for OTP every OTP_POLL_INTERVAL_SECONDS up to OTP_POLL_TIMEOUT_SECONDS.
@@ -708,6 +726,7 @@ async def _poll_for_otp(
             skew_buffer_seconds,
             gmail_user,
             gmail_app_password,
+            mail_provider,
         )
         if result.get("ok") and result.get("otp"):
             return result
@@ -748,23 +767,25 @@ async def fetch_otp(request: Request):
     skew_buffer_seconds = None
     gmail_user = None
     gmail_app_password = None
+    mail_provider = None
     try:
         body = await request.json()
         since_timestamp = body.get("since_timestamp")
         skew_buffer_seconds = body.get("skew_buffer_seconds")
         gmail_user = body.get("gmail_user")
         gmail_app_password = body.get("gmail_app_password")
+        mail_provider = body.get("mail_provider") or body.get("provider")
         if since_timestamp:
             since_timestamp = int(since_timestamp)
             logger.debug(
-                "/fetch-otp since_timestamp=%s skew_buffer_seconds=%s gmail_user=%s",
-                since_timestamp, skew_buffer_seconds, "override" if gmail_user else "env",
+                "/fetch-otp since_timestamp=%s skew_buffer_seconds=%s gmail_user=%s provider=%s",
+                since_timestamp, skew_buffer_seconds, "override" if gmail_user else "env", mail_provider,
             )
     except Exception:
         # No JSON body or invalid JSON, proceed without timestamp filter
         pass
 
-    result = await _poll_for_otp(since_timestamp, skew_buffer_seconds, gmail_user, gmail_app_password)
+    result = await _poll_for_otp(since_timestamp, skew_buffer_seconds, gmail_user, gmail_app_password, mail_provider)
     if result.get("ok"):
         return result
     status_code = 400 if "Missing GMAIL_USER" in result.get("error", "") else 404
@@ -795,20 +816,62 @@ async def latest_otp(request: Request):
     skew_buffer_seconds = None
     gmail_user = None
     gmail_app_password = None
+    mail_provider = None
     try:
         body = await request.json()
         since_timestamp = body.get("since_timestamp")
         skew_buffer_seconds = body.get("skew_buffer_seconds")
         gmail_user = body.get("gmail_user")
         gmail_app_password = body.get("gmail_app_password")
+        mail_provider = body.get("mail_provider") or body.get("provider")
         if since_timestamp:
             since_timestamp = int(since_timestamp)
     except Exception:
         pass
-    result = await _poll_for_otp(since_timestamp, skew_buffer_seconds, gmail_user, gmail_app_password)
+    result = await _poll_for_otp(since_timestamp, skew_buffer_seconds, gmail_user, gmail_app_password, mail_provider)
     if result.get("ok"):
         return result
     status_code = 400 if "Missing GMAIL_USER" in result.get("error", "") else 404
+    return JSONResponse(content=result, status_code=status_code)
+
+
+@app.post("/test-mail")
+async def test_mail(request: Request):
+    """Test IMAP login for a given provider/email/app-password."""
+    mail_provider = None
+    gmail_user = None
+    gmail_app_password = None
+    try:
+        body = await request.json()
+        mail_provider = body.get("mail_provider") or body.get("provider")
+        gmail_user = body.get("gmail_user") or body.get("email")
+        gmail_app_password = body.get("gmail_app_password") or body.get("password")
+    except Exception:
+        pass
+
+    def _test():
+        resolved_user = (gmail_user or "").strip() or GMAIL_USER
+        resolved_password = ((gmail_app_password or "").strip().replace(" ", "")) or GMAIL_APP_PASSWORD
+        if not resolved_user or not resolved_password:
+            return {"ok": False, "error": "Missing email or app password"}
+        host, port = _resolve_imap_host_port(mail_provider, resolved_user)
+        mail = None
+        try:
+            mail = imaplib.IMAP4_SSL(host, port, timeout=IMAP_TIMEOUT_SECONDS)
+            mail.login(resolved_user, resolved_password)
+            mail.select("INBOX")
+            return {"ok": True, "provider": (mail_provider or "gmail"), "host": host}
+        except Exception as exc:
+            return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        finally:
+            if mail is not None:
+                try:
+                    mail.logout()
+                except Exception:
+                    pass
+
+    result = await run_in_threadpool(_test)
+    status_code = 200 if result.get("ok") else 400
     return JSONResponse(content=result, status_code=status_code)
 
 
@@ -825,5 +888,5 @@ if __name__ == "__main__":
         host=HOST,
         port=PORT,
         reload=False,
-        log_level="info",
+        log_level=LOG_LEVEL.lower(),
     )

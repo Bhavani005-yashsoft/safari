@@ -1403,23 +1403,25 @@
     try {
       const res = await chrome.storage.local.get(GMAIL_SETUP_KEY);
       const raw = res[GMAIL_SETUP_KEY];
-      if (!raw) return { email: '', password: '' };
+      if (!raw) return { provider: 'gmail', email: '', password: '' };
 
       const secure = window.YS_Secure;
       if (secure && secure.isEncryptedBlob && secure.isEncryptedBlob(raw)) {
         const data = await secure.decryptJson(raw);
         if (data && typeof data === 'object') {
           return {
+            provider: String(data.provider || 'gmail'),
             email: String(data.email || ''),
             password: String(data.password || '')
           };
         }
-        return { email: '', password: '' };
+        return { provider: 'gmail', email: '', password: '' };
       }
 
       // Legacy plaintext shape — migrate to encrypted storage.
       if (raw && typeof raw === 'object' && (raw.gmailUser || raw.gmailAppPassword)) {
         const legacy = {
+          provider: 'gmail',
           email: String(raw.gmailUser || ''),
           password: String(raw.gmailAppPassword || '')
         };
@@ -1434,14 +1436,16 @@
     } catch (err) {
       log('Failed to load Gmail setup:', err);
     }
-    return { email: '', password: '' };
+    return { provider: 'gmail', email: '', password: '' };
   }
 
   async function loadGmailSetup() {
     const saved = await readGmailSetup();
+    const providerEl = document.getElementById('mail-provider');
     const emailEl = document.getElementById('gmail-setup-email');
     const passEl = document.getElementById('gmail-setup-password');
     const statusEl = document.getElementById('gmail-setup-status');
+    if (providerEl) providerEl.value = saved.provider || 'gmail';
     if (emailEl) emailEl.value = saved.email || '';
     if (passEl) passEl.value = saved.password || '';
     if (statusEl) {
@@ -1471,10 +1475,12 @@
     const closeBtn = document.getElementById('gmail-setup-close');
     const cancelBtn = document.getElementById('btn-cancel-gmail-setup');
     const form = document.getElementById('gmail-setup-form');
+    const providerEl = document.getElementById('mail-provider');
     const emailEl = document.getElementById('gmail-setup-email');
     const passEl = document.getElementById('gmail-setup-password');
     const togglePassBtn = document.getElementById('toggle-gmail-setup-password');
     const deleteBtn = document.getElementById('btn-delete-gmail-setup');
+    const testBtn = document.getElementById('btn-test-gmail-setup');
     const statusEl = document.getElementById('gmail-setup-status');
 
     if (navBtn) navBtn.addEventListener('click', openGmailSetupModal);
@@ -1496,11 +1502,41 @@
       deleteBtn.addEventListener('click', async () => {
         if (!requireActiveSubscription()) return;
         await chrome.storage.local.remove(GMAIL_SETUP_KEY);
+        if (providerEl) providerEl.value = 'gmail';
         if (emailEl) emailEl.value = '';
         if (passEl) passEl.value = '';
         if (passEl) passEl.type = 'password';
         if (statusEl) statusEl.style.display = 'none';
-        showToast('Gmail setup removed', 'info');
+        showToast('Mail setup removed', 'info');
+      });
+    }
+
+    if (testBtn) {
+      testBtn.addEventListener('click', async () => {
+        if (!requireActiveSubscription()) return;
+        const provider = providerEl ? providerEl.value : 'gmail';
+        const email = emailEl ? emailEl.value.trim() : '';
+        const password = passEl ? passEl.value.replace(/\s+/g, '') : '';
+        if (!email || !password) {
+          showToast('Enter email and app password first', 'warning');
+          return;
+        }
+        try {
+          const baseUrl = await getApiBaseUrl();
+          const resp = await fetch(baseUrl + '/test-mail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mail_provider: provider, gmail_user: email, gmail_app_password: password })
+          });
+          const data = await resp.json();
+          if (data && data.ok) {
+            showToast('Connection OK: ' + provider, 'success');
+          } else {
+            showToast('Connection failed: ' + (data && data.error ? data.error : 'unknown'), 'error');
+          }
+        } catch (e) {
+          showToast('Test failed: ' + (e && e.message ? e.message : e), 'error');
+        }
       });
     }
 
@@ -1508,15 +1544,16 @@
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!requireActiveSubscription()) return;
+        const provider = providerEl ? providerEl.value : 'gmail';
         const gmailUser = emailEl ? emailEl.value.trim() : '';
         const gmailAppPassword = passEl ? passEl.value.replace(/\s+/g, '') : '';
         if (!gmailUser) {
-          showToast('Please enter Gmail address', 'warning');
+          showToast('Please enter email address', 'warning');
           emailEl?.focus();
           return;
         }
         if (!gmailAppPassword) {
-          showToast('Please enter Gmail app password', 'warning');
+          showToast('Please enter app password', 'warning');
           passEl?.focus();
           return;
         }
@@ -1526,6 +1563,7 @@
           return;
         }
         const encrypted = await secure.encryptJson({
+          provider: provider,
           email: gmailUser,
           password: gmailAppPassword,
           updatedAt: new Date().toISOString()
@@ -1537,7 +1575,7 @@
         await chrome.storage.local.set({ [GMAIL_SETUP_KEY]: encrypted });
         await loadGmailSetup();
         closeGmailSetupModal();
-        showToast('Gmail setup saved securely. OTP auto-fetch will use this inbox.', 'success');
+        showToast('Mail setup saved securely. OTP auto-fetch will use this inbox.', 'success');
       });
     }
 

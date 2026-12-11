@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TATKAL SAFARI",
   "short_name": "TATKAL SAFARI",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Auto-fill extension for MPOnline Forest Portal (forest.mponline.gov.in)",
   "permissions": [
     "storage",
@@ -59,7 +59,8 @@
     {
       "resources": [
         "icons/favicon-16x16.png",
-        "icons/favicon-32x32.png"
+        "icons/favicon-32x32.png",
+        "seat_select.js"
       ],
       "matches": [
         "https://forest.mponline.gov.in/*",
